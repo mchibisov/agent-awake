@@ -68,7 +68,9 @@ final class Settings: ObservableObject {
         load()
         // First run after 0.1: keep the old settings in the user's own folder.
         let fm = FileManager.default
-        if !Screenshots.active && !fm.fileExists(atPath: Paths.config) && fm.fileExists(atPath: Paths.legacyConfig) { save() }
+        if !Screenshots.active && !fm.fileExists(atPath: Paths.config) && fm.fileExists(atPath: Paths.legacyConfig) {
+            _ = KV.write(text, to: Paths.config)
+        }
     }
 
     func load() {
@@ -93,10 +95,44 @@ final class Settings: ObservableObject {
         language = kv["language"] ?? Defaults.language
     }
 
-    @discardableResult
-    func save() -> Bool {
+    private var pendingSave: DispatchWorkItem?
+    private static let io = DispatchQueue(label: "agent-awake.settings", qos: .utility)
+
+    /// Applies the change at once (language, icon) and writes the file and the XPC call
+    /// 0.4 s after the last change, off the main thread: a stepper held down or
+    /// "Restore defaults" makes one write, not ten.
+    func save() {
+        L10n.language = language
+        onChange?()
+        pendingSave?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.persist() }
+        pendingSave = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    /// Writes a pending change now (on quit).
+    func flush() {
+        guard let work = pendingSave, !work.isCancelled else { return }
+        work.cancel(); pendingSave = nil
+        _ = KV.write(text, to: Paths.config)
+    }
+
+    private func persist() {
+        pendingSave = nil
+        guard !Screenshots.active else { return }
+        let text = self.text
+        Settings.io.async {
+            let ok = KV.write(text, to: Paths.config)
+            DispatchQueue.main.async {
+                if self.saved != ok { self.saved = ok }
+                ServiceClient.setConfig(text)
+            }
+        }
+    }
+
+    var text: String {
         func b(_ v: Bool) -> String { v ? "1" : "0" }
-        let text = """
+        return """
         # Agent Awake settings. Edited by the Agent Awake app; the service re-reads it every cycle.
         battery_floor=\(batteryFloor)
         thermal_protect=\(b(thermalProtect))
@@ -113,12 +149,6 @@ final class Settings: ObservableObject {
         language=\(language)
 
         """
-        let ok = KV.write(text, to: Paths.config)
-        if saved != ok { saved = ok }
-        ServiceClient.setConfig(text)
-        L10n.language = language
-        onChange?()
-        return ok
     }
 
     func restoreDefaults() {
@@ -140,8 +170,7 @@ enum Mode {
     }
 
     /// The picked mode, with an expired timer read as auto (as the service does).
-    static var effective: String {
-        let m = current
+    static func effective(_ m: String) -> String {
         if m.hasPrefix("force:"), let t = Double(m.dropFirst(6)), t != 0, t < Date().timeIntervalSince1970 { return "auto" }
         return m
     }
@@ -154,25 +183,40 @@ enum Mode {
     }
 }
 
+/// Menu bar icon: a main glyph for "can the Mac sleep" and an optional small badge.
 enum MenuBarIcon: String, CaseIterable {
-    case working, manual, sleep, external, paused, waiting, warning
+    case working, manual, timer, sleep, external, paused, waiting, warning, missing
 
     var symbol: String {
         switch self {
-        case .working: return "cup.and.saucer.fill"
-        case .manual: return "sun.max.fill"
-        case .sleep: return "moon.zzz"
-        case .external: return "cup.and.saucer"
+        case .working, .manual, .timer: return "sun.max.fill"
+        case .external: return "sun.max"
+        case .sleep: return "moon.zzz.fill"
         case .paused: return "pause.circle"
+        case .waiting, .warning, .missing: return "moon.zzz"
+        }
+    }
+
+    var badge: String? {
+        switch self {
+        case .manual: return "infinity"
+        case .timer: return "timer"
         case .waiting: return "hourglass"
-        case .warning: return "exclamationmark.triangle"
+        case .warning: return "exclamationmark"
+        default: return nil
         }
     }
 }
 
-/// Snapshot of the status file written by the root service.
-struct Status {
+/// Snapshot of the status file written by the root service. Two snapshots are equal
+/// when they differ only in the write time, so a rewrite of the same state redraws nothing.
+struct Status: Equatable {
     var kv: [String: String]
+    static func == (a: Status, b: Status) -> Bool {
+        var x = a.kv, y = b.kv
+        x["updated"] = nil; y["updated"] = nil
+        return x == y
+    }
     static func read() -> Status { Status(kv: KV.read(Paths.status)) }
 
     var updated: Double { Double(kv["updated"] ?? "") ?? 0 }
@@ -263,4 +307,11 @@ enum L10n {
 
     static func t(_ key: String) -> String { table(effective)[key] ?? table("en")[key] ?? key }
     static func f(_ key: String, _ args: CVarArg...) -> String { String(format: t(key), arguments: args) }
+}
+
+/// Public links. `support` is a placeholder until the donation platform is picked (S3).
+enum Links {
+    static let repo = URL(string: "https://github.com/mchibisov/agent-awake")!
+    static let newIssue = "https://github.com/mchibisov/agent-awake/issues/new"
+    static let support = URL(string: "https://github.com/mchibisov/agent-awake#support")!
 }

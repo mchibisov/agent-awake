@@ -3,7 +3,9 @@
 # nothing anywhere. The user name is replaced with <user>; only Agent Awake,
 # agent and sleep related lines of the last 6 hours of power logs are kept.
 # Usage: bash scripts/collect-report.sh [folder]   (default ~/Downloads; prints the zip path last)
+#        bash scripts/collect-report.sh --text     (prints the same report as text, shorter logs)
 set -u
+TEXT=0; [ "${1:-}" = "--text" ] && { TEXT=1; shift; }
 DEST=${1:-$HOME/Downloads}
 TS=$(date +%Y%m%d-%H%M%S)
 NAME="agent-awake-report-$TS"
@@ -44,6 +46,16 @@ pmset -g log | awk -v s="$SINCE" 'substr($0,1,19) >= s' \
 for f in "$TMP"/*; do
   sed -i '' -e "s#$H#~#g" -e "s#/Users/$U#/Users/<user>#g" -e "s#[[:<:]]$U[[:>:]]#<user>#g" "$f" 2>/dev/null
 done
+
+if [ "$TEXT" = 1 ]; then
+  for f in system.txt status.txt config.txt mode.txt service-config.txt service-mode.txt pmset.txt assertions-now.txt agent-awake.log pmset-log-6h.txt; do
+    [ -f "$TMP/$f" ] || continue
+    echo "===== $f ====="
+    case $f in *.log|pmset-log-6h.txt) tail -n 300 "$TMP/$f" ;; *) cat "$TMP/$f" ;; esac
+    echo
+  done
+  exit 0
+fi
 
 mkdir -p "$DEST" || { echo "Cannot create $DEST" >&2; exit 1; }
 OUT="$DEST/$NAME.zip"

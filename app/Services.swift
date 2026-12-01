@@ -15,9 +15,13 @@ enum Services {
     /// registered with launchd through SMAppService; the user approves it in Login Items.
     static let daemon = SMAppService.daemon(plistName: ServiceID.plistName)
 
-    static var serviceInstalled: Bool { Screenshots.active || daemon.status == .enabled }
+    /// Last known `daemon.status`. Reading it asks Background Task Management over XPC, so
+    /// the Store refreshes it off the main thread and views read this copy.
+    static var cachedDaemon: SMAppService.Status = .notRegistered
+
+    static var serviceInstalled: Bool { Screenshots.active || cachedDaemon == .enabled }
     /// Registered, but the user has not allowed it yet (or must allow a new version again).
-    static var serviceNeedsApproval: Bool { !Screenshots.active && daemon.status == .requiresApproval }
+    static var serviceNeedsApproval: Bool { !Screenshots.active && cachedDaemon == .requiresApproval }
 
     /// The running service is older or newer than this app: it needs a reinstall.
     static func serviceOutdated(_ st: Status) -> Bool { serviceInstalled && !st.isStale && !serviceMatches(st) }
@@ -47,7 +51,8 @@ enum Services {
             }
             completion(started, nil)
         }
-        guard serviceInstalled || serviceNeedsApproval else { register(retriesRemaining: 0); return }
+        let current = daemon.status
+        guard current == .enabled || current == .requiresApproval else { register(retriesRemaining: 0); return }
         // The synchronous API can return while the old process is still exiting.
         daemon.unregister { error in
             DispatchQueue.main.async {
@@ -90,6 +95,23 @@ enum Services {
     // MARK: Login item (the app itself, registered with SMAppService; shown by name in Login Items)
 
     static var launchAtLogin: Bool { Screenshots.active || SMAppService.mainApp.status == .enabled }
+
+    /// Reads the login item state off the main thread.
+    static func setLaunchAtLoginRead(done: @escaping (Bool) -> Void) {
+        DispatchQueue.global(qos: .utility).async {
+            let now = launchAtLogin
+            DispatchQueue.main.async { done(now) }
+        }
+    }
+
+    /// Changes the login item off the main thread and answers with the new state.
+    static func setLaunchAtLogin(_ on: Bool, done: @escaping (Bool) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            setLaunchAtLogin(on)
+            let now = launchAtLogin
+            DispatchQueue.main.async { done(now) }
+        }
+    }
 
     /// A login item may only point at a stable copy of the app, not at Downloads or
     /// a quarantine translocation path that is gone after a reboot.
@@ -231,10 +253,6 @@ enum Services {
     static func openLockSettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension")!)
     }
-
-    // MARK: Updates
-
-    /// Not implemented yet: the update channel depends on how the app will be sold.
 
     // MARK: Problem report
 

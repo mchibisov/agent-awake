@@ -394,13 +394,13 @@ extension AppDelegate {
     func installUpdate() {
         guard let m = ui.update, !ui.updateBusy else { return }
         if Status.read().isOn {
-            NSApp.activate(ignoringOtherApps: true)
+            closePopover()
             let a = NSAlert()
             a.messageText = L10n.f("update.busy.title", m.version)
             a.informativeText = L10n.t("update.busy.text")
             a.addButton(withTitle: L10n.t("update.busy.wait"))
             a.addButton(withTitle: L10n.t("common.later"))
-            if a.runModal() == .alertFirstButtonReturn {
+            if raise(a) == .alertFirstButtonReturn {
                 ui.updateWaitsForIdle = true
                 ui.updateText = L10n.t("update.waiting")
             }

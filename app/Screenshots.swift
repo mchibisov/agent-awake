@@ -1,5 +1,5 @@
-// Hidden mode for docs: `AgentAwake --screenshots <dir>` renders every settings
-// tab offscreen (light and dark) into PNG files at 2x. Needs no screen-recording
+// Hidden mode for docs: `AgentAwake --screenshots <dir> [--lang en|ru]` renders the
+// popover (awake and asleep) and every settings tab offscreen, light and dark, at 2x. Needs no screen-recording
 // permission because nothing is captured from the screen.
 import AppKit
 import SwiftUI
@@ -8,34 +8,85 @@ enum Screenshots {
     /// true while rendering: screenshots show the app as installed in /Applications.
     static var active = false
 
+    static func demoStatus(awake: Bool) -> Status {
+        var kv = ["mode": "auto", "version": Services.appVersion, "build": Services.appBuild,
+                  "updated": String(Int(Date().timeIntervalSince1970)), "thermal": "nominal",
+                  "owner": "ours", "seen": "Claude,Codex", "display": "internal"]
+        if awake {
+            kv.merge(["state": "on", "reason": "working:Claude", "source": "BAT", "battery": "82", "lid": "closed"]) { $1 }
+        } else {
+            kv.merge(["state": "off", "reason": "idle", "source": "AC", "battery": "100", "lid": "open"]) { $1 }
+        }
+        return Status(kv: kv)
+    }
+
+    /// Recommended settings, whatever the local config says.
+    static func demoSettings() -> Settings {
+        let s = Settings()
+        s.batteryFloor = Defaults.batteryFloor; s.thermalProtect = Defaults.thermalProtect
+        s.acOnly = Defaults.acOnly; s.grace = Defaults.grace; s.maxHours = Defaults.maxHours
+        s.agentCodex = true; s.agentClaude = true; s.agentOpenCode = true; s.agentKilo = true
+        s.keepDisplay = Defaults.keepDisplay; s.lowPowerLid = Defaults.lowPowerLid
+        s.notifications = Defaults.notifications; s.language = L10n.language
+        return s
+    }
+
+    static func demoUI(tab: Int = 0) -> UIState {
+        let ui = UIState()
+        ui.tab = tab; ui.lockImmediate = true; ui.agents = .demo; ui.login = true
+        return ui
+    }
+
     static func render(to dir: String) {
         active = true
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        let names = ["general", "agents", "safety", "about"]
-        for (appearanceName, suffix) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
-            for (tab, name) in names.enumerated() {
-                let ui = UIState(); ui.tab = tab
-                let view = WindowFrame(title: "Agent Awake · " + L10n.t("menu.settings").replacingOccurrences(of: "…", with: "")) {
-                    SettingsView(s: Settings(), ui: ui)
+        let title = "Agent Awake · " + L10n.t("menu.settings").replacingOccurrences(of: "…", with: "")
+        for (appearance, suffix) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
+            for (name, awake) in [("popover", true), ("popover-sleep", false)] {
+                let view = PopoverFrame {
+                    PopoverView(store: Store(demo: demoStatus(awake: awake)), ui: demoUI(), s: demoSettings(), actions: PopoverActions())
                 }
-                .environment(\.controlActiveState, .key)
-                let host = NSHostingView(rootView: view)
-                host.frame = NSRect(x: 0, y: 0, width: 600 + 2 * WindowFrame<EmptyView>.margin,
-                                    height: 500 + 28 + 2 * WindowFrame<EmptyView>.margin)
-                let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-                window.isOpaque = false
-                window.backgroundColor = .clear
-                window.appearance = NSAppearance(named: appearanceName)
-                window.contentView = host
-                host.layoutSubtreeIfNeeded()
-                RunLoop.current.run(until: Date().addingTimeInterval(0.3))
-                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
-                host.cacheDisplay(in: host.bounds, to: rep)
-                let path = "\(dir)/settings-\(name)-\(suffix).png"
-                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
-                print(path)
+                snap(view, appearance, "\(dir)/\(name)-\(suffix).png")
+            }
+            for (tab, name) in ["general", "agents", "safety", "about"].enumerated() {
+                let view = WindowFrame(title: title) {
+                    SettingsView(s: demoSettings(), ui: demoUI(tab: tab), store: Store(demo: demoStatus(awake: true)))
+                }
+                snap(view, appearance, "\(dir)/settings-\(name)-\(suffix).png")
             }
         }
+    }
+
+    /// Lays the view out in an offscreen window and caches its pixels at 2x.
+    private static func snap<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ path: String) {
+        let host = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.appearance = NSAppearance(named: appearance)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        window.setContentSize(host.frame.size)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        print(path)
+    }
+}
+
+/// Draws a popover-like panel (no arrow) around the popover content for screenshots.
+struct PopoverFrame<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        content
+            .background(Theme.ground)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+            .shadow(color: .black.opacity(0.28), radius: 18, y: 8)
+            .padding(36)
     }
 }
 
@@ -59,7 +110,7 @@ struct WindowFrame<Content: View>: View {
             }
             .frame(height: 28)
             .frame(maxWidth: .infinity)
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(Theme.ground)
             content
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
