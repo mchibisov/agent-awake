@@ -1,55 +1,79 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en" data-lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agent Awake: закрой крышку, агент доработает</title>
-<meta name="description" content="Agent Awake держит MacBook включённым с закрытой крышкой, пока работают настольные Codex, Claude Code или OpenCode.">
+<title data-i18n="meta.title">Agent Awake: close the lid, the agent finishes.</title>
+<meta name="description" content="Agent Awake keeps a MacBook awake with the lid closed only while Codex, Claude Code, OpenCode or Kilo are working. Free and open source." data-i18n-attr="content:meta.description">
 <meta name="color-scheme" content="dark">
 <meta name="darkreader-lock">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0b0d">
-<meta property="og:title" content="Agent Awake: закрой крышку, агент доработает">
-<meta property="og:description" content="MacBook не спит с закрытой крышкой, пока работает ИИ-агент. Агент закончил, и Mac засыпает.">
+<link rel="canonical" href="https://agent-awake.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://agent-awake.vercel.app/">
+<link rel="alternate" hreflang="ru" href="https://agent-awake.vercel.app/?lang=ru">
+<link rel="alternate" hreflang="x-default" href="https://agent-awake.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://agent-awake.vercel.app/">
+<meta property="og:title" content="Agent Awake: close the lid, the agent finishes." data-i18n-attr="content:meta.ogTitle">
+<meta property="og:description" content="The Mac stays awake with the lid closed only while a local AI agent actually works. Free, open source, MIT." data-i18n-attr="content:meta.ogDescription">
 <meta property="og:image" content="https://agent-awake.vercel.app/assets/og.png">
-<meta property="og:locale" content="ru_RU">
+<meta property="og:locale" content="en_US" data-i18n-attr="content:meta.ogLocale">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agent Awake: close the lid, the agent finishes." data-i18n-attr="content:meta.ogTitle">
+<meta name="twitter:description" content="The Mac stays awake with the lid closed only while a local AI agent actually works. Free, open source, MIT." data-i18n-attr="content:meta.ogDescription">
+<meta name="twitter:image" content="https://agent-awake.vercel.app/assets/og.png">
 <link rel="icon" href="/assets/favicon-64.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<script src="/i18n.js" defer></script>
+<script src="/main.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+
 <header class="nav">
-  <a class="nav__brand" href="/" aria-label="Agent Awake, на главную">
+  <a class="nav__brand" href="/" aria-label="Agent Awake">
     <img class="logo" src="/assets/logo.png" width="32" height="32" alt="">
     <span>Agent Awake</span>
   </a>
-  <nav class="nav__links" aria-label="Разделы">
-    <a href="#auto">Как работает</a>
-    <a href="#faq">Вопросы</a>
+  <nav class="nav__links" aria-label="Sections">
+    <a href="#how" data-i18n="nav.how">How it works</a>
+    <a href="#open" data-i18n="nav.open">Open source</a>
+    <a href="#faq" data-i18n="nav.faq">FAQ</a>
   </nav>
-  <a class="btn btn--quiet nav__cta" href="#install">Установка</a>
+  <div class="nav__right">
+    <div class="lang" role="group" aria-label="Switch language" data-i18n-attr="aria-label:ui.langSwitch">
+      <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-set-lang="ru" aria-pressed="false">RU</button>
+    </div>
+    <a class="nav__github" href="https://github.com/mchibisov/agent-awake" aria-label="GitHub" data-i18n-attr="aria-label:nav.github">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.64 0 8.13c0 3.59 2.29 6.63 5.47 7.7.4.08.55-.18.55-.39 0-.19-.01-.83-.01-1.51-2.23.49-2.7-.96-2.7-.96-.36-.94-.89-1.19-.89-1.19-.73-.5.06-.49.06-.49.81.06 1.23.84 1.23.84.72 1.25 1.88.89 2.34.68.07-.53.28-.89.51-1.1-1.78-.2-3.65-.9-3.65-4 0-.88.31-1.6.82-2.17-.08-.2-.36-1.03.08-2.14 0 0 .67-.22 2.2.83a7.54 7.54 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.05 2.2-.83 2.2-.83.44 1.11.16 1.94.08 2.14.51.57.82 1.29.82 2.17 0 3.11-1.87 3.8-3.66 4 .29.25.54.74.54 1.49 0 1.08-.01 1.94-.01 2.2 0 .21.15.47.55.39A8.14 8.14 0 0 0 16 8.13C16 3.64 12.42 0 8 0Z"/></svg>
+      <span data-i18n="nav.github">GitHub</span>
+    </a>
+    <a class="btn btn--quiet nav__cta" href="#install" data-i18n="nav.install">Install</a>
+  </div>
 </header>
 
-<main>
+<main id="main">
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero__reflection" aria-hidden="true"></div>
   <canvas class="sparks" aria-hidden="true"></canvas>
   <div class="hero__top">
-    <h1 id="hero-title"><span>Закрой крышку.</span> <span>Агент доработает.</span></h1>
-    <p class="hero__lead">MacBook не спит с закрытой крышкой, пока Codex, Claude&nbsp;Code или OpenCode работают, хоть в&nbsp;приложении, хоть в&nbsp;терминале.</p>
+    <h1 id="hero-title" data-i18n="hero.title"><span>Close the lid.</span> <span>The agent<br>keeps working.</span></h1>
+    <p class="hero__lead" data-i18n="hero.lead">Agent Awake keeps your MacBook awake with the lid closed only while Codex, Claude Code, OpenCode or Kilo actually work, in the app or in the terminal.</p>
   </div>
 
-  <figure class="scene" data-scene data-state="open" data-mode="on" data-agent="codex" aria-label="Демонстрация: агент работает, крышка закрывается. Без Agent Awake задача обрывается, с ним агент доделывает работу, и Mac засыпает.">
-    <div class="switch" role="group" aria-label="Показать">
-      <button type="button" data-mode-btn="off" aria-pressed="false">Без Agent Awake</button>
-      <button type="button" data-mode-btn="on" aria-pressed="true">С Agent Awake</button>
+  <figure class="scene" data-scene data-state="open" data-mode="on" data-agent="codex" aria-label="Demo: an agent works, the lid closes. Without Agent Awake the task breaks. With it the agent finishes and the Mac sleeps." data-i18n-attr="aria-label:hero.sceneLabel">
+    <div class="switch" role="group" aria-label="Demo mode">
+      <button type="button" data-mode-btn="off" aria-pressed="false" data-i18n="hero.modeOff">Without Agent Awake</button>
+      <button type="button" data-mode-btn="on" aria-pressed="true" data-i18n="hero.modeOn">With Agent Awake</button>
       <span class="switch__thumb" aria-hidden="true"></span>
     </div>
 
     <div class="stage" data-stage>
       <div class="scene__glow" aria-hidden="true"></div>
-      <button class="laptop-hit" type="button" data-lid-toggle aria-label="Закрыть крышку"></button>
+      <button class="laptop-hit" type="button" data-lid-toggle aria-label="Close the lid" data-i18n-attr="aria-label:hero.lidClose"></button>
       <div class="laptop" aria-hidden="true">
         <div class="laptop__shadow"></div>
         <div data-chassis></div>
@@ -74,132 +98,155 @@
           </div>
         </div>
       </div>
-      <p class="hint" aria-hidden="true">нажми на ноутбук</p>
+      <p class="hint" aria-hidden="true" data-i18n="hero.hint">click the laptop</p>
     </div>
 
-    <figcaption class="status" aria-live="off">
-      <span class="dot" aria-hidden="true"></span>
-      <span data-status>Codex работает</span>
-    </figcaption>
-
-    <div class="chips" role="group" aria-label="Агент в демонстрации">
-      <button type="button" class="chip" data-agent-btn="codex" aria-pressed="true"><span class="chip__dot" aria-hidden="true"></span>Codex</button>
-      <button type="button" class="chip" data-agent-btn="claude" aria-pressed="false"><span class="chip__dot" aria-hidden="true"></span>Claude Code</button>
-      <button type="button" class="chip" data-agent-btn="opencode" aria-pressed="false"><span class="chip__dot" aria-hidden="true"></span>OpenCode</button>
+    <div class="appcard" role="status" aria-live="polite" aria-label="Agent Awake menu bar status" data-i18n-attr="aria-label:hero.appAria">
+      <div class="appcard__head">
+        <span class="appcard__icon is-awake" data-app-icon aria-hidden="true">
+          <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ic ic--moon" viewBox="0 0 24 24"><path d="M19.2 14.6A7.8 7.8 0 0 1 9.4 4.8a7.8 7.8 0 1 0 9.8 9.8Z" fill="currentColor"/></svg>
+        </span>
+        <span class="appcard__titles">
+          <b data-app-title>Mac stays awake</b>
+          <small data-app-sub>Codex working · Battery 64% · Lid open</small>
+        </span>
+      </div>
+      <div class="appcard__seg" aria-hidden="true">
+        <span data-app-seg="auto" class="is-on">Auto</span>
+        <span data-app-seg="always">Always on</span>
+        <span data-app-seg="off">Off</span>
+      </div>
     </div>
-    <button class="scene__pause" type="button" data-pause aria-pressed="false">Пауза</button>
+
+    <p class="sr-only" data-scene-caption aria-live="polite">Codex is working.</p>
+
+    <div class="chips" role="group" aria-label="Agent in the demo" data-i18n-attr="aria-label:hero.agentGroup">
+      <button type="button" class="chip" data-agent-btn="codex" aria-pressed="true"><span class="chip__dot" aria-hidden="true"></span><span>Codex</span></button>
+      <button type="button" class="chip" data-agent-btn="claude" aria-pressed="false"><span class="chip__dot" aria-hidden="true"></span><span>Claude Code</span></button>
+      <button type="button" class="chip" data-agent-btn="opencode" aria-pressed="false"><span class="chip__dot" aria-hidden="true"></span><span>OpenCode</span></button>
+    </div>
+    <button class="scene__pause" type="button" data-pause aria-pressed="false" data-i18n="hero.pause">Pause</button>
   </figure>
 
   <div class="hero__cta">
     <ul class="perks">
-      <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="6.2"/><path d="M10 7.6V11l2.2 1.6M8 2.8h4"/><path class="perks__x" d="M3.5 3.5l13 13"/></svg>Без таймеров</li>
-      <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="4" width="14.4" height="10.4" rx="2"/><path d="M6 8l2 1.8L6 11.6M10 11.6h3.6"/></svg>Только пока агент работает</li>
-      <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="6" width="13" height="8" rx="2"/><path d="M17.5 8.6v2.8"/><path class="perks__fill" d="M5 8.5h5v3H5z"/></svg>Бережёт батарею</li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11" r="6.2"/><path d="M10 7.6V11l2.2 1.6M8 2.8h4"/><path class="perks__x" d="M3.5 3.5l13 13"/></svg><span data-i18n="hero.timer">No timers</span></li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="4" width="14.4" height="10.4" rx="2"/><path d="M6 8l2 1.8L6 11.6M10 11.6h3.6"/></svg><span data-i18n="hero.only">Only during real work</span></li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="6" width="13" height="8" rx="2"/><path d="M17.5 8.6v2.8"/><path class="perks__fill" d="M5 8.5h5v3H5z"/></svg><span data-i18n="hero.battery">Battery safe</span></li>
     </ul>
-    <a class="btn btn--primary" href="#install">Скачать для Mac</a>
-    <p class="hero__meta">Бесплатно, открытый код (MIT). macOS&nbsp;14+, Apple&nbsp;silicon.</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="#install" data-i18n="hero.install">Install for Mac</a>
+      <a class="btn btn--ghost" href="https://github.com/mchibisov/agent-awake" data-i18n="hero.star">Star on GitHub</a>
+    </div>
+    <p class="hero__meta" data-i18n="hero.meta">Free and open source (MIT). macOS 14+, Apple silicon.</p>
   </div>
 </section>
 
 <section class="hacks" aria-labelledby="hacks-title">
   <div class="sec-head">
-    <h2 id="hacks-title" data-reveal>Как выкручиваются сейчас</h2>
-    <p data-reveal="copy">Обычный Mac засыпает, как только закрываешь крышку, даже посреди задачи. Поэтому придумывают такое.</p>
+    <h2 id="hacks-title" data-reveal data-i18n="hacks.title">How people get around it today</h2>
+    <p data-reveal="copy" data-i18n="hacks.lead">A Mac sleeps the moment the lid closes, even in the middle of a task. So people improvise.</p>
   </div>
   <ul class="exhibits">
     <li class="exhibit" data-inview>
       <div class="exhibit__media">
-        <img src="/assets/hack-finger.jpg" width="900" height="1125" loading="lazy" alt="Человек несёт MacBook вертикально за ребро, крышка приоткрыта, чтобы Mac не уснул">
+        <img src="/assets/hack-finger.jpg" width="900" height="1125" loading="lazy" alt="A person carries a MacBook upright by its edge with the lid slightly open so the Mac does not sleep" data-i18n-attr="alt:hacks.halfAlt">
         <svg class="cross" viewBox="0 0 100 125" aria-hidden="true"><path pathLength="1" d="M12 16 C 34 44, 62 82, 90 112"/><path pathLength="1" d="M88 14 C 64 46, 38 80, 10 110"/></svg>
       </div>
-      <h3>Носить приоткрытым</h3>
-      <p>Экран горит, Mac греется, рука занята.</p>
+      <h3 data-i18n="hacks.halfTitle">Carry it half open</h3>
+      <p data-i18n="hacks.halfText">The screen stays on, the Mac runs hot, one hand is busy.</p>
     </li>
     <li class="exhibit" data-inview>
       <div class="exhibit__media">
-        <img src="/assets/hack-clamp.webp" width="900" height="1125" loading="lazy" alt="Металлический держатель цепляется за кромку серебристого MacBook и оставляет крышку приоткрытой">
+        <img src="/assets/hack-clamp.webp" width="900" height="1125" loading="lazy" alt="A metal holder clamps the edge of a silver MacBook and keeps the lid slightly open" data-i18n-attr="alt:hacks.holderAlt">
         <svg class="cross" viewBox="0 0 100 125" aria-hidden="true"><path pathLength="1" d="M12 16 C 34 44, 62 82, 90 112"/><path pathLength="1" d="M88 14 C 64 46, 38 80, 10 110"/></svg>
       </div>
-      <h3>Держатель для крышки</h3>
-      <p>Крышку всё равно не закрыть. Если на неё надавить, держатель может повредить MacBook.</p>
+      <h3 data-i18n="hacks.holderTitle">A lid holder</h3>
+      <p data-i18n="hacks.holderText">The lid is still open. Press on it and the holder can damage the Mac.</p>
     </li>
     <li class="exhibit" data-inview>
       <div class="exhibit__media exhibit__media--term">
-        <pre class="diy" data-diy aria-label="Самодельные команды и скрипты в Терминале"></pre>
+        <pre class="diy" data-diy aria-label="Homemade commands and scripts in Terminal" data-i18n-attr="aria-label:hacks.scriptsAlt"></pre>
         <svg class="cross" viewBox="0 0 100 125" aria-hidden="true"><path pathLength="1" d="M12 16 C 34 44, 62 82, 90 112"/><path pathLength="1" d="M88 14 C 64 46, 38 80, 10 110"/></svg>
       </div>
-      <h3>Скрипты в Терминале</h3>
-      <p>Работает, пока не забудешь вернуть. Утром батарея на нуле.</p>
+      <h3 data-i18n="hacks.scriptsTitle">Scripts in Terminal</h3>
+      <p data-i18n="hacks.scriptsText">It works until you forget to undo it. By morning the battery is flat.</p>
     </li>
   </ul>
 
   <div class="compare" data-inview data-reveal>
     <table>
-      <caption class="sr-only">Сравнение способов не дать Mac уснуть</caption>
+      <caption class="sr-only" data-i18n="hacks.compareCaption">Ways to keep a Mac awake</caption>
       <thead>
         <tr>
-          <th scope="col"><span class="sr-only">Способ</span></th>
-          <th scope="col">Крышка закрыта</th>
-          <th scope="col">Выключается, когда агент закончил</th>
-          <th scope="col">Следит за батареей и нагревом</th>
-          <th scope="col">Без sudo и железок</th>
+          <th scope="col"><span class="sr-only" data-i18n="hacks.compareWay">Way</span></th>
+          <th scope="col" data-i18n="hacks.compareLid">Lid closed</th>
+          <th scope="col" data-i18n="hacks.compareStops">Stops when the agent finishes</th>
+          <th scope="col" data-i18n="hacks.compareSafety">Watches battery and heat</th>
+          <th scope="col" data-i18n="hacks.compareNoSudo">No sudo or hardware</th>
+          <th scope="col" data-i18n="hacks.compareOpen">Open source</th>
         </tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Носить приоткрытым</th><td class="no">нет</td><td class="no">нет</td><td class="no">нет</td><td class="yes">да</td></tr>
-        <tr><th scope="row">Держатель для крышки</th><td class="no">нет</td><td class="no">нет</td><td class="no">нет</td><td class="no">нет</td></tr>
-        <tr><th scope="row"><code>pmset</code> вручную</th><td class="yes">да</td><td class="no">нет</td><td class="no">нет</td><td class="no">нет</td></tr>
-        <tr><th scope="row">caffeinate и похожие</th><td class="no">нет</td><td class="no">нет</td><td class="no">нет</td><td class="yes">да</td></tr>
-        <tr><th scope="row">Приложения с таймером</th><td class="yes">да</td><td class="no">нет, по таймеру</td><td class="part">часть</td><td class="part">часто sudoers</td></tr>
-        <tr class="ours"><th scope="row">Agent Awake</th><td class="yes">да</td><td class="yes">да, через 90&nbsp;с</td><td class="yes">да</td><td class="yes">да</td></tr>
+        <tr><th scope="row" data-i18n="hacks.half">Carry it half open</th><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="yes" data-i18n="hacks.yes">yes</td><td class="no" data-i18n="hacks.no">no</td></tr>
+        <tr><th scope="row" data-i18n="hacks.holder">A lid holder</th><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td></tr>
+        <tr><th scope="row"><code>pmset</code> <span data-i18n="hacks.pmset">pmset by hand</span></th><td class="yes" data-i18n="hacks.yes">yes</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td></tr>
+        <tr><th scope="row" data-i18n="hacks.caffeinate">caffeinate and friends</th><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="no" data-i18n="hacks.no">no</td><td class="yes" data-i18n="hacks.yes">yes</td><td class="yes" data-i18n="hacks.yes">yes</td></tr>
+        <tr><th scope="row" data-i18n="hacks.timers">Timer apps</th><td class="yes" data-i18n="hacks.yes">yes</td><td class="no" data-i18n="hacks.byTimer">no, on a timer</td><td class="part" data-i18n="hacks.part">part</td><td class="part" data-i18n="hacks.sudoers">often sudoers</td><td class="no" data-i18n="hacks.no">no</td></tr>
+        <tr class="ours"><th scope="row" data-i18n="hacks.ours">Agent Awake</th><td class="yes" data-i18n="hacks.yes">yes</td><td class="yes" data-i18n="hacks.after">yes, after 90 s</td><td class="yes" data-i18n="hacks.yes">yes</td><td class="yes" data-i18n="hacks.yes">yes</td><td class="yes" data-i18n="hacks.yes">yes</td></tr>
       </tbody>
     </table>
   </div>
 </section>
 
-<section class="auto" id="auto" aria-labelledby="auto-title">
+<section class="how" id="how" aria-labelledby="how-title">
   <div class="sec-head">
-    <h2 id="auto-title" data-reveal>Настрой один раз.</h2>
-    <p data-reveal="copy">Agent Awake поможет с настройкой. В режиме «Авто» защита включится, когда агент начнёт работать. Через 90&nbsp;секунд после конца работы закрытый Mac сможет уснуть.</p>
+    <h2 id="how-title" data-reveal data-i18n="how.title">Set it up once.</h2>
+    <p data-reveal="copy" data-i18n="how.lead">Agent Awake does the setup. In Auto the protection starts when an agent gets to work. 90 seconds after the work ends, a closed Mac can sleep again.</p>
   </div>
   <ul class="agents">
     <li class="agent" data-reveal>
       <h3>Codex</h3>
-      <p>В настройках Agent Awake нажми «Настроить». Приложение включит нужный параметр Codex и сохранит копию предыдущих настроек.</p>
+      <p data-i18n="how.codex">In Agent Awake settings press Set up. The app turns on the Codex setting it needs and keeps a copy of your previous value.</p>
     </li>
     <li class="agent" data-reveal>
       <h3>Claude Code</h3>
-      <p>Agent Awake откроет Claude и подскажет, как включить «Keep computer awake while Claude works» для Claude Code.</p>
+      <p data-i18n="how.claude">Agent Awake opens Claude and shows how to turn on Keep computer awake while Claude works.</p>
     </li>
     <li class="agent" data-reveal>
       <h3>OpenCode</h3>
-      <p>Установи плагин одной кнопкой в Agent Awake и перезапусти OpenCode 2.x.</p>
+      <p data-i18n="how.opencode">Install the plugin with one button in Agent Awake, then restart OpenCode 2.x.</p>
+    </li>
+    <li class="agent" data-reveal>
+      <h3>Kilo</h3>
+      <p data-i18n="how.kilo">Install the plugin with one button, then restart Kilo 7.x.</p>
     </li>
   </ul>
-  <p class="auto__note" data-reveal>Поддерживаются настольные приложения и CLI. Для отдельных команд CLI могут понадобиться дополнительные настройки.</p>
+  <p class="how__note" data-reveal data-i18n="how.note">Desktop apps and CLIs are supported. A few CLI commands need a small wrapper.</p>
 
-  <div class="fuses" data-inview data-reveal>
-    <h3>Предохранители</h3>
+  <div class="fuses" data-inview data-reveal id="safety">
+    <h3 data-i18n="how.fusesTitle">Safety limits</h3>
     <ul>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="15" height="10" rx="2.4"/><path d="M21 10.5v3"/><path class="f-amber" d="M5.5 9.5h2.5v5H5.5z"/></svg><b>Порог батареи</b><span>15%, настраивается</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z"/><path class="f-amber" d="M12 10v6"/></svg><b>Перегрев</b><span>защита снимается, Mac засыпает</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.8M9.5 3h5"/></svg><b>Максимум без сна</b><span>8 часов подряд</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/></svg><b>Энергосбережение</b><span>по желанию включается на батарее</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><b>Сон после работы</b><span>через 90&nbsp;с, возвращаем только своё</span></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></svg><b>Внешний монитор</b><span>не вмешиваемся, всё как обычно</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="15" height="10" rx="2.4"/><path d="M21 10.5v3"/><path class="f-amber" d="M5.5 9.5h2.5v5H5.5z"/></svg><b data-i18n="how.battery">Battery floor</b><span data-i18n="how.batteryText">15%, adjustable</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z"/><path class="f-amber" d="M12 10v6"/></svg><b data-i18n="how.heat">Heat</b><span data-i18n="how.heatText">protection lifts and the Mac sleeps</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.8M9.5 3h5"/></svg><b data-i18n="how.time">Max awake time</b><span data-i18n="how.timeText">8 hours in a row</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/></svg><b data-i18n="how.lowpower">Low Power Mode</b><span data-i18n="how.lowpowerText">optional on battery</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><b data-i18n="how.sleep">Sleep after work</b><span data-i18n="how.sleepText">90 s, only our own change is undone</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></svg><b data-i18n="how.display">External display</b><span data-i18n="how.displayText">left alone, business as usual</span></li>
     </ul>
   </div>
 
   <div class="nosudo" data-inview data-reveal>
     <div>
-      <h3>Без sudo в Терминале.</h3>
-      <p>Никаких правок sudoers и паролей в командной строке. Одно разрешение в «Объектах входа», как у любого приложения с фоновой службой. Приложение и подсказки на русском.</p>
+      <h3 data-i18n="how.noSudoTitle">No sudo in Terminal.</h3>
+      <p data-i18n="how.noSudoText">No sudoers edits and no password in the command line. One approval in Login Items, like any app with a background service. The service is open: read every line it runs.</p>
     </div>
     <div class="login" aria-hidden="true">
-      <div class="login__title">Разрешить в фоновом режиме</div>
+      <div class="login__title" data-i18n="how.loginTitle">Allow in the background</div>
       <div class="login__row">
         <img src="/assets/favicon-64.png" width="28" height="28" alt="">
-        <div><b>Agent Awake</b><small>1 фоновый объект</small></div>
+        <div><b data-i18n="how.loginName">Agent Awake</b><small data-i18n="how.loginSub">1 background item</small></div>
         <span class="toggle" data-toggle></span>
       </div>
     </div>
@@ -208,115 +255,175 @@
 
 <section class="menubar" aria-labelledby="menubar-title">
   <div class="menubar__text" data-reveal>
-    <h2 id="menubar-title">Всё управление в строке меню</h2>
-    <p>По умолчанию включено «Авто». «Пауза» возвращает обычный сон. Нужно не спать без агента, например ради долгой сборки? Включи вручную на час, на три или до отключения.</p>
-    <p class="menubar__hint">Пощёлкай по меню. Это копия настоящего.</p>
+    <h2 id="menubar-title" data-i18n="menu.title">Everything in the menu bar</h2>
+    <p data-i18n="menu.text">Auto follows the agent. Always on keeps the Mac awake without one. Off gives sleep back. The menu shows why the Mac is awake, the battery, and whether the lid is closed.</p>
+    <p class="menubar__hint" data-i18n="menu.hint">Click the menu. It is a copy of the real one.</p>
   </div>
   <div class="desk" data-desk data-mode="auto" data-inview>
     <div class="desk__bar">
-      <span class="desk__icon" aria-hidden="true">
-        <svg class="ic ic--cup" viewBox="0 0 24 24"><ellipse cx="11" cy="17.5" rx="9.4" ry="3.6" fill="currentColor"/><path d="M18 8h1a3.2 3.2 0 0 1 0 6.4h-2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.1 7.5h13.8v5a6.9 6.9 0 0 1-13.8 0z" fill="currentColor" stroke="#363639" stroke-width="1.1"/><ellipse cx="11" cy="7.9" rx="6.9" ry="2.5" fill="#363639" stroke="currentColor" stroke-width="1.5"/></svg>
-        <svg class="ic ic--pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8.8v6.4M14 8.8v6.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span class="desk__icon" data-desk-icon aria-hidden="true">
+        <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <svg class="ic ic--moon" viewBox="0 0 24 24"><path d="M19.2 14.6A7.8 7.8 0 0 1 9.4 4.8a7.8 7.8 0 1 0 9.8 9.8Z" fill="currentColor"/></svg>
       </span>
       <span class="desk__batt" aria-hidden="true"><i></i></span>
-      <span class="desk__time" aria-hidden="true">Вт 24 нояб. 23:41</span>
+      <span class="desk__time" aria-hidden="true" data-i18n="menu.time">Tue 24 Nov 23:41</span>
     </div>
-    <div class="dmenu" role="group" aria-label="Меню Agent Awake">
-      <div class="dmenu__head">
-        <span data-dm-status>Не спит, крышку можно закрыть</span>
-        <span data-dm-reason>Причина: работает: Claude</span>
-        <span>Батарея 64% от батареи · порог 15%</span>
-        <span>Крышка закрыта · температура в норме</span>
+    <div class="pop" data-pop data-mode="auto" role="group" aria-label="Agent Awake menu" data-i18n-attr="aria-label:menu.group">
+      <div class="pop__head">
+        <span class="pop__icon is-awake" data-pop-icon aria-hidden="true">
+          <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ic ic--moon" viewBox="0 0 24 24"><path d="M19.2 14.6A7.8 7.8 0 0 1 9.4 4.8a7.8 7.8 0 1 0 9.8 9.8Z" fill="currentColor"/></svg>
+        </span>
+        <div class="pop__titles"><b data-pop-title>Mac stays awake</b><small data-pop-sub>Codex working · Battery 64% · Lid closed</small></div>
       </div>
-      <div class="dmenu__sep"></div>
-      <button class="dmenu__item" type="button" data-mode-set="auto" aria-pressed="true">Авто: только пока работают агенты</button>
-      <button class="dmenu__item" type="button" data-mode-set="pause" aria-pressed="false">Пауза: всегда обычный сон</button>
-      <div class="dmenu__sub">
-        <button class="dmenu__item dmenu__item--sub" type="button" aria-expanded="false" aria-controls="manual-options" data-sub-toggle>Не спать вручную</button>
-        <div class="dmenu__submenu" id="manual-options" data-submenu hidden>
-          <button class="dmenu__item" type="button" data-mode-set="force" data-force="На 1 час" aria-pressed="false">На 1 час</button>
-          <button class="dmenu__item" type="button" data-mode-set="force" data-force="На 3 часа" aria-pressed="false">На 3 часа</button>
-          <button class="dmenu__item" type="button" data-mode-set="force" data-force="До отключения" aria-pressed="false">До отключения</button>
+      <div class="pop__banner">
+        <span data-i18n="menu.banner">Allowed in the background. The service is running.</span>
+      </div>
+      <div class="pop__section">
+        <div class="pop__sectionhead">
+          <span class="pop__sectiontitle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11" cy="17.5" rx="9.4" ry="3.6" fill="currentColor"/><path d="M18 8h1a3.2 3.2 0 0 1 0 6.4h-2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.1 7.5h13.8v5a6.9 6.9 0 0 1-13.8 0z" fill="currentColor" stroke="#363639" stroke-width="1.1"/><ellipse cx="11" cy="7.9" rx="6.9" ry="2.5" fill="#363639" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span data-i18n="menu.cardTitle">Awake</span>
+          </span>
+          <span class="pill" data-pop-pill data-i18n="menu.pillAuto">Auto</span>
         </div>
+        <div class="seg" data-pop-seg>
+          <button type="button" data-pop-mode="auto" aria-pressed="true" data-i18n="hero.auto">Auto</button>
+          <button type="button" data-pop-mode="always" aria-pressed="false" data-i18n="hero.always">Always on</button>
+          <button type="button" data-pop-mode="off" aria-pressed="false" data-i18n="hero.off">Off</button>
+        </div>
+        <p class="pop__note" data-pop-note data-i18n="menu.noteAuto">Stays awake with the lid closed only while Codex, Claude Code, OpenCode or Kilo is working.</p>
       </div>
-      <div class="dmenu__sep"></div>
-      <div class="dmenu__item dmenu__item--static"><span>Настройки…</span><kbd>⌘,</kbd></div>
-      <div class="dmenu__item dmenu__item--static"><span>Сохранить отчёт о проблеме…</span></div>
-      <div class="dmenu__item dmenu__item--static"><span>Открыть журнал</span></div>
-      <div class="dmenu__sep"></div>
-      <div class="dmenu__item dmenu__item--static"><span>Выйти из значка (служба продолжит работать)</span><kbd>⌘Q</kbd></div>
+      <div class="pop__foot">
+        <span class="pop__static" data-i18n="menu.settings">Settings…</span>
+        <span class="pop__static" data-i18n="menu.report">Report a problem…</span>
+        <a href="https://github.com/mchibisov/agent-awake" data-i18n="menu.star">Star on GitHub</a>
+        <a href="https://boosty.to/" data-support data-i18n="menu.support">Support</a>
+      </div>
     </div>
     <div class="desk__mac" aria-hidden="true"><span class="desk__lid"></span><span class="desk__line"></span><span class="desk__base"></span></div>
-    <p class="desk__cap" data-dm-cap aria-live="polite">Крышка закрыта. Агент работает, Mac не спит.</p>
+    <p class="desk__cap" data-pop-caption aria-live="polite">Lid closed. The agent is working, the Mac stays awake.</p>
+  </div>
+</section>
+
+<section class="open" id="open" aria-labelledby="open-title">
+  <div class="open__text" data-reveal>
+    <h2 id="open-title" data-i18n="open.title">Open source, all the way down.</h2>
+    <p data-i18n="open.lead">Agent Awake is MIT. The app, the menu bar and the root service that flips the sleep setting live in one repository.</p>
+    <ul class="open__points">
+      <li data-i18n="open.point1">The service is daemon/main.swift. Read it before you trust it.</li>
+      <li data-i18n="open.point2">No accounts, no license keys, no servers of ours. It only checks GitHub for updates.</li>
+      <li data-i18n="open.point3">Bugs and ideas go to GitHub issues. No form, no tracker.</li>
+    </ul>
+    <div class="open__actions">
+      <a class="btn btn--primary" href="https://github.com/mchibisov/agent-awake" data-i18n="open.cta">Read the code</a>
+      <a class="link-quiet" href="https://github.com/mchibisov/agent-awake" data-i18n="open.star">Star the repository</a>
+    </div>
+  </div>
+  <div class="open__code" data-inview data-reveal>
+    <p class="open__codetitle" data-i18n="open.codeTitle">What the service runs</p>
+    <pre class="code"><span class="c" data-i18n="open.codeComment"># the only system setting it changes</span>
+pmset -a disablesleep 1
+<span class="c" data-i18n="open.codeComment2"># and only while an agent works</span></pre>
   </div>
 </section>
 
 <section class="install" id="install" aria-labelledby="install-title">
-  <h2 id="install-title" data-reveal>Установка с подсказками</h2>
-  <p class="install__intro" data-reveal>Установщик проверит сборку и откроет Agent Awake. Дальше приложение покажет, как разрешить службу в macOS и настроить агента.</p>
+  <h2 id="install-title" data-reveal data-i18n="install.title">Install in one command</h2>
+  <p class="install__intro" data-reveal data-i18n="install.intro">The installer checks the build and opens Agent Awake. The app then walks you through the service approval and agent setup.</p>
   <div class="tabs" data-reveal data-tabs>
-    <div class="tabs__list" role="tablist" aria-label="Способ установки">
-      <button role="tab" id="tab-term" aria-controls="pane-term" aria-selected="true">Через Терминал</button>
-      <button role="tab" id="tab-zip" aria-controls="pane-zip" aria-selected="false" tabindex="-1">Через .zip</button>
+    <div class="tabs__list" role="tablist" aria-label="Install method" data-i18n-attr="aria-label:install.tabsLabel">
+      <button role="tab" id="tab-term" aria-controls="pane-term" aria-selected="true" data-i18n="install.term">Terminal</button>
+      <button role="tab" id="tab-brew" aria-controls="pane-brew" aria-selected="false" tabindex="-1" data-i18n="install.brew">Homebrew</button>
+      <button role="tab" id="tab-zip" aria-controls="pane-zip" aria-selected="false" tabindex="-1" data-i18n="install.zip">.zip</button>
     </div>
     <div class="tabs__pane" role="tabpanel" id="pane-term" aria-labelledby="tab-term">
       <ol class="istep">
-        <li><p>Открой Терминал и вставь команду. Скрипт скачает приложение, сверит контрольную сумму и подпись и положит его в «Программы». Пароль не спросит.</p>
+        <li><p data-i18n="install.term1">Open Terminal and paste the command. The script downloads the app, checks the checksum and the signature, and puts it in Applications. It asks for no password.</p>
           <div class="cmd cmd--sm">
             <code class="cmd__text"><span class="cmd__prompt" aria-hidden="true">$</span> curl -fsSL https://agent-awake.vercel.app/install.sh | bash</code>
-            <button class="cmd__copy" type="button" data-copy="curl -fsSL https://agent-awake.vercel.app/install.sh | bash"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label>Скопировать</span></button>
+            <button class="cmd__copy" type="button" data-copy="curl -fsSL https://agent-awake.vercel.app/install.sh | bash"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label data-i18n="ui.copy">Copy</span></button>
           </div>
-          <a class="link-quiet" href="/install.sh">Посмотреть, что делает скрипт</a>
+          <a class="link-quiet" href="/install.sh" data-i18n="install.termScript">See what the script does</a>
         </li>
-        <li><p>Agent Awake откроется сам. Нажми «Установить службу».</p></li>
-        <li><p>Включи Agent Awake в Системных настройках: Основные → Объекты входа → «Разрешить в фоновом режиме». Приложение само откроет этот экран.</p></li>
+        <li><p data-i18n="install.term2">Agent Awake opens by itself. Press Install service.</p></li>
+        <li><p data-i18n="install.term3">Turn on Agent Awake in System Settings: General, Login Items, Allow in the Background. The app opens this screen for you.</p></li>
+      </ol>
+    </div>
+    <div class="tabs__pane" role="tabpanel" id="pane-brew" aria-labelledby="tab-brew" hidden>
+      <ol class="istep">
+        <li><p data-i18n="install.brew1">With Homebrew installed, run:</p>
+          <div class="cmd cmd--sm">
+            <code class="cmd__text"><span class="cmd__prompt" aria-hidden="true">$</span> brew install --cask mchibisov/tap/agent-awake</code>
+            <button class="cmd__copy" type="button" data-copy="brew install --cask mchibisov/tap/agent-awake"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label data-i18n="ui.copy">Copy</span></button>
+          </div>
+        </li>
+        <li><p data-i18n="install.brew2">Homebrew checks the build and puts it in Applications. Updates come with brew upgrade --cask agent-awake.</p></li>
+        <li><p data-i18n="install.brew3">Press Install service, then allow Agent Awake in Login Items.</p></li>
       </ol>
     </div>
     <div class="tabs__pane" role="tabpanel" id="pane-zip" aria-labelledby="tab-zip" hidden>
       <ol class="istep">
-        <li><p><a href="https://github.com/mchibisov/agent-awake/releases/latest/download/AgentAwake.zip">Скачай AgentAwake.zip</a>, распакуй и перенеси приложение в «Программы».</p></li>
-        <li><p>При первом запуске macOS скажет, что не может проверить разработчика: приложение пока не заверено Apple. Открой Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть».</p>
+        <li><p><a href="https://github.com/mchibisov/agent-awake/releases/latest/download/AgentAwake.zip">AgentAwake.zip</a> <span data-i18n="install.zip1">Unzip it and move the app to Applications.</span></p></li>
+        <li><p data-i18n="install.zip2">On the first launch macOS says it cannot check the developer, because the build is not notarized by Apple. Open System Settings, Privacy &amp; Security, then Open Anyway.</p>
           <div class="gk" aria-hidden="true">
             <span class="gk__icon"></span>
-            <p>Приложение «Agent Awake» заблокировано, так как его автор не является установленным разработчиком.</p>
-            <span class="gk__btn">Всё равно открыть</span>
+            <p data-i18n="install.gatekeeper">Agent Awake cannot be opened because the developer cannot be verified.</p>
+            <span class="gk__btn" data-i18n="install.gatekeeperBtn">Open Anyway</span>
           </div>
         </li>
-        <li><p>Нажми «Установить службу» и включи Agent Awake в «Объектах входа».</p></li>
+        <li><p data-i18n="install.zip3">Press Install service and allow Agent Awake in Login Items.</p></li>
       </ol>
     </div>
   </div>
-  <p class="install__req" data-reveal>Нужны macOS 14 или новее и Mac на Apple silicon (M1 и новее).</p>
+  <p class="install__req" data-reveal data-i18n="install.req">macOS 14 or newer, Apple silicon (M1 and later).</p>
 </section>
 
 <section class="faq" id="faq" aria-labelledby="faq-title">
-  <h2 id="faq-title" data-reveal>Вопросы</h2>
+  <h2 id="faq-title" data-reveal data-i18n="faq.title">Questions</h2>
   <div class="faq__list">
     <details data-reveal>
-      <summary>Mac точно уснёт, когда агент закончит?</summary>
-      <p>Да. Через 90 секунд после конца работы Agent Awake возвращает сон, и закрытый Mac засыпает. Мы восстанавливаем только те настройки, которые изменили сами. Если служба остановится или приложение удалят, сон тоже вернётся.</p>
+      <summary data-i18n="faq.sleepQ">Will the Mac really sleep when the agent finishes?</summary>
+      <p data-i18n="faq.sleepA">Yes. 90 seconds after the work ends Agent Awake gives sleep back and a closed Mac sleeps. It only undoes the setting it changed. If the service stops or the app is removed, sleep comes back too.</p>
     </details>
     <details data-reveal>
-      <summary>Чем это лучше caffeinate, Amphetamine или приложений с таймером?</summary>
-      <p>caffeinate и похожие запрещают сон по бездействию, а закрытая крышка усыпляет Mac всё равно. Приложения, которые держат закрытую крышку, работают по таймеру: надо угадать, сколько провозится агент, и Mac не спит, даже когда работа давно готова. Agent Awake смотрит на саму работу агента и отпускает Mac спать, как только она закончилась.</p>
+      <summary data-i18n="faq.betterQ">How is this better than caffeinate or timer apps?</summary>
+      <p data-i18n="faq.betterA">caffeinate and similar tools block idle sleep, but a closed lid still puts the Mac to sleep. Apps that hold a closed Mac awake work on a timer: you have to guess how long the agent needs, and the Mac stays awake long after the work is done. Agent Awake follows the work itself and lets the Mac sleep when it ends.</p>
     </details>
     <details data-reveal>
-      <summary>Не перегреется и не сядет ли батарея в рюкзаке?</summary>
-      <p>Экран выключен, Mac заблокирован. Если батарея опустится до порога (по умолчанию 15%), Mac перегреется или пройдёт 8 часов, защита снимется и Mac уснёт даже посреди задачи. На батарее можно включить энергосбережение.</p>
+      <summary data-i18n="faq.heatQ">Will it overheat or drain the battery in a bag?</summary>
+      <p data-i18n="faq.heatA">The screen is off and the Mac is locked. If the battery drops to the floor (15% by default), the Mac gets too hot or 8 hours pass, the protection lifts and the Mac sleeps even in the middle of a task. On battery you can turn on Low Power Mode.</p>
     </details>
     <details data-reveal>
-      <summary>Нужен ли sudo и что приложение меняет в системе?</summary>
-      <p>Нет. Отключить сон при закрытой крышке может только системная служба. Её одобряешь ты в Системных настройках, в «Объектах входа», как и любую фоновую службу. Служба меняет одну настройку сна и только на время работы агента. Удаление в настройках («Удалить полностью») убирает всё и возвращает обычный сон.</p>
+      <summary data-i18n="faq.sudoQ">Do I need sudo? What does the service change?</summary>
+      <p data-i18n="faq.sudoA">No sudo in Terminal. Only a system service can keep a closed Mac awake. You approve it in System Settings, Login Items, like any background service. The service changes one sleep setting for the duration of the work. Uninstall completely removes it and gives sleep back.</p>
     </details>
     <details data-reveal>
-      <summary>Почему macOS пишет, что разработчик не проверен?</summary>
-      <p>Приложение не заверено Apple: проект бесплатный, а подписка разработчика платная, поэтому сборка подписана ad-hoc. Установка через Терминал проходит без этого предупреждения, а для .zip есть кнопка «Всё равно открыть» в Системных настройках → Конфиденциальность и безопасность. Установщик сверяет контрольную сумму и подпись сборки.</p>
+      <summary data-i18n="faq.gatekeeperQ">Why does macOS say the developer cannot be verified?</summary>
+      <p data-i18n="faq.gatekeeperA">The build is ad hoc signed, not notarized by Apple, because the project is free and the developer program is paid. The Terminal install skips the warning; for the zip use Open Anyway. The installer checks the checksum and the signature.</p>
     </details>
     <details data-reveal>
-      <summary>Что Agent Awake отправляет в интернет?</summary>
-      <p>Ничего, кроме проверки обновлений: приложение скачивает подписанный манифест и сборку с GitHub. Файлы, код и то, чем занят агент, приложение не отправляет.</p>
+      <summary data-i18n="faq.networkQ">What does Agent Awake send to the internet?</summary>
+      <p data-i18n="faq.networkA">Only update checks: a signed manifest and the build from GitHub. It never sends your files, your code or what the agent is doing.</p>
     </details>
+    <details data-reveal>
+      <summary data-i18n="faq.freeQ">Is it really free?</summary>
+      <p data-i18n="faq.freeA">Yes. MIT, no account, no license key, no paid tier. Support is optional and goes straight to the person who builds it.</p>
+    </details>
+  </div>
+</section>
+
+<section class="support" id="support" aria-labelledby="support-title">
+  <div class="support__panel" data-inview data-reveal>
+    <div>
+      <h2 id="support-title" data-i18n="support.title">Keep it free.</h2>
+      <p data-i18n="support.lead">There is no paid tier and no license key. If Agent Awake saved you a night, you can support it on Boosty. A star on GitHub helps just as much.</p>
+    </div>
+    <div class="support__actions">
+      <a class="btn btn--primary" href="https://github.com/mchibisov/agent-awake" data-i18n="support.star">Star on GitHub</a>
+      <a class="btn" href="https://boosty.to/" data-support data-i18n="support.boosty">Support on Boosty</a>
+      <p class="support__note" data-i18n="support.note">One-time or monthly. Russian cards and SBP work.</p>
+    </div>
   </div>
 </section>
 </main>
@@ -327,12 +434,11 @@
     <span>Agent Awake</span>
   </div>
   <div class="foot__cols">
-    <p>Открытый код, лицензия MIT<br><a href="https://github.com/mchibisov/agent-awake">GitHub</a></p>
-    <p>Вопросы и ошибки: <a href="https://github.com/mchibisov/agent-awake/issues">issues на GitHub</a></p>
+    <p><span data-i18n="footer.tag">Open source, MIT</span><br><a href="https://github.com/mchibisov/agent-awake" data-i18n="footer.github">GitHub</a></p>
+    <p><span data-i18n="footer.issues">Questions and bugs: issues on GitHub</span><br><a href="https://github.com/mchibisov/agent-awake/issues">issues</a></p>
+    <p><span data-i18n="footer.support">Support: Boosty</span><br><a href="https://boosty.to/" data-support>Boosty</a></p>
   </div>
-  <p class="foot__legal">Mac, MacBook и macOS являются товарными знаками Apple Inc. Claude Code принадлежит Anthropic, Codex принадлежит OpenAI, OpenCode принадлежит его авторам. Agent Awake не связан с этими компаниями. Интерфейсы агентов в демонстрации нарисованы нами для примера. Фотографии в блоке «Как выкручиваются сейчас» сгенерированы.</p>
+  <p class="foot__legal" data-i18n="footer.legal">Mac, MacBook and macOS are trademarks of Apple Inc. Claude Code belongs to Anthropic, Codex belongs to OpenAI, OpenCode and Kilo belong to their authors. Agent Awake is not affiliated with these companies. The agent interfaces in the demo are drawn by us. The photos in the hacks section are generated.</p>
 </footer>
-
-<script src="/main.js" defer></script>
 </body>
 </html>

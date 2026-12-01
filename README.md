@@ -19,7 +19,14 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/settings-agents-dark.png" width="640" alt="Agent Awake settings">
+  <img src="assets/demo.gif" width="640" alt="Demo: the lid closes, the agent keeps working">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/popover-dark.png">
+    <img src="docs/screenshots/en/popover-light.png" width="360" alt="Agent Awake">
+  </picture>
 </p>
 
 ## Why
@@ -82,7 +89,10 @@ A small root service checks every 10 s whether Codex, Claude Code, OpenCode or K
 
 Every setting shows its recommended value, **Restore defaults** resets them all.
 
-<p><img src="assets/screenshots/settings-safety-dark.png" width="560" alt="Safety settings"></p>
+<p><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/settings-safety-dark.png">
+    <img src="docs/screenshots/en/settings-safety-light.png" width="560" alt="Safety settings">
+  </picture></p>
 </details>
 
 <details>
@@ -101,6 +111,10 @@ Every setting shows its recommended value, **Restore defaults** resets them all.
 - **Report**: menu → **Save a problem report…** puts a zip in Downloads: settings, the service log and recent sleep events, user name removed. Nothing is sent anywhere.
 - **Uninstall**: Settings → About → **Uninstall completely**, or, if the app cannot run, `sudo bash scripts/uninstall.sh` from the source folder.
 </details>
+
+## Star and support
+
+Agent Awake is free and open source (MIT), with no accounts and no servers. If it saved you a night, a [star on GitHub](https://github.com/mchibisov/agent-awake) helps people find it. You can also [support the project on Boosty](https://boosty.to/). Bugs and ideas: [issues](https://github.com/mchibisov/agent-awake/issues), or **Report a problem** in the app menu.
 
 ---
 

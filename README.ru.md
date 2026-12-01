@@ -19,7 +19,14 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/settings-agents-dark-ru.png" width="640" alt="Настройки Agent Awake">
+  <img src="assets/demo.gif" width="640" alt="Демо: крышка закрывается, агент продолжает работать">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ru/popover-dark.png">
+    <img src="docs/screenshots/ru/popover-light.png" width="360" alt="Agent Awake">
+  </picture>
 </p>
 
 ## Зачем
@@ -82,7 +89,10 @@ git clone https://github.com/mchibisov/agent-awake.git && cd agent-awake && bash
 
 У каждой настройки показано рекомендованное значение, **Сбросить по умолчанию** возвращает всё.
 
-<p><img src="assets/screenshots/settings-safety-dark-ru.png" width="560" alt="Настройки безопасности"></p>
+<p><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ru/settings-safety-dark.png">
+    <img src="docs/screenshots/ru/settings-safety-light.png" width="560" alt="Настройки безопасности">
+  </picture></p>
 </details>
 
 <details>
@@ -101,6 +111,10 @@ git clone https://github.com/mchibisov/agent-awake.git && cd agent-awake && bash
 - **Отчёт**: меню → **Сохранить отчёт о проблеме…** кладёт zip в «Загрузки»: настройки, журнал службы и недавние события сна, имя пользователя убрано. Ничего никуда не отправляется.
 - **Удаление**: Настройки → О программе → **Удалить полностью**, или, если приложение не запускается, `sudo bash scripts/uninstall.sh` из папки с исходниками.
 </details>
+
+## Звезда и поддержка
+
+Agent Awake бесплатный и с открытым кодом (MIT), без аккаунтов и серверов. Если он сэкономил вам ночь, [звезда на GitHub](https://github.com/mchibisov/agent-awake) поможет другим его найти. Проект можно [поддержать на Boosty](https://boosty.to/). Ошибки и идеи: [issues](https://github.com/mchibisov/agent-awake/issues) или «Сообщить о проблеме» в меню приложения.
 
 ---
 

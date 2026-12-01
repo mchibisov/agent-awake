@@ -6,9 +6,72 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const params = new URLSearchParams(location.search);
-  const forced = params.get("scene");
+  const forcedRaw = params.get("scene");
+  const forced = forcedRaw === "closed" ? "working" : forcedRaw;
   if (forced) root.classList.add("is-capture");
-  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+
+  const SITE = { support: "https://boosty.to/" };
+  const LANGS = ["en", "ru"];
+  const DICTS = window.AGENT_AWAKE_I18N || { en: {}, ru: {} };
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+
+  const pick = (dict, path) => path.split(".").reduce((value, key) => (value == null ? value : value[key]), dict);
+  let lang = "en";
+  let booted = false;
+  const t = (path) => pick(DICTS[lang], path) ?? pick(DICTS.en, path) ?? path;
+
+  function storedLang() {
+    try { return localStorage.getItem("agent-awake-lang"); } catch { return null; }
+  }
+
+  const initial = LANGS.includes(params.get("lang")) ? params.get("lang")
+    : LANGS.includes(storedLang()) ? storedLang()
+    : /^ru\b/i.test(navigator.language || "") ? "ru" : "en";
+
+  function applyLang(next) {
+    lang = LANGS.includes(next) ? next : "en";
+    root.lang = lang;
+    root.dataset.lang = lang;
+
+    $$("[data-i18n]").forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
+    $$("[data-i18n-attr]").forEach((el) => {
+      el.dataset.i18nAttr.split(";").forEach((pair) => {
+        const split = pair.indexOf(":");
+        if (split < 1) return;
+        el.setAttribute(pair.slice(0, split).trim(), t(pair.slice(split + 1).trim()));
+      });
+    });
+
+    $$("[data-set-lang]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.setLang === lang));
+    });
+
+    if (booted) {
+      if (S.content !== "") S.content = "";
+      if (S.state) setState(S.state);
+      syncControls();
+      syncPause();
+      setPop(P.mode);
+      if (diy) renderDiy(diyCount);
+    }
+  }
+
+  function chooseLang(next, persist) {
+    applyLang(next);
+    if (persist) {
+      try { localStorage.setItem("agent-awake-lang", lang); } catch { /* private mode */ }
+    }
+    const url = new URL(location.href);
+    if (lang === "en") url.searchParams.delete("lang");
+    else url.searchParams.set("lang", lang);
+    history.replaceState(null, "", url);
+  }
+
+  applyLang(initial);
+  $$("[data-set-lang]").forEach((button) => {
+    button.addEventListener("click", () => chooseLang(button.dataset.setLang, true));
+  });
+  $$("[data-support]").forEach((link) => { link.href = SITE.support; });
 
   /* Keyboard and desktop scene */
   const keys = $(".laptop__keys");
@@ -37,42 +100,12 @@
   buildShell($("[data-chassis]"), ["#c3c9d1", "#aeb6c2", "#a2aab6", "#979eab", "#8e96a3", "#858d9a", "#7b8391", "#707988", "#626c7b"]);
   buildShell($("[data-lid-shell]"), ["#8f98a7", "#a3abb8", "#b9c0ca", "#cbd1da", "#dee2e9"]);
 
-  const agents = {
-    claude: {
-      name: "Claude Code", title: "claude · ~/shop-api",
-      head: '<div class="t-head"><span class="l-acc">Claude Code</span><span class="l-dim">~/shop-api</span></div>',
-      user: (s) => `<p class="l-user">&gt; ${esc(s)}</p>`,
-      step: (s, c) => `<p class="${c || ""}">● ${esc(s)}</p>`,
-      spin: '<p class="spin">· Работаю… <span class="l-dim">(esc)</span></p>',
-      foot: '<div class="t-input">&gt; <span class="cur"></span></div><p class="t-foot">⏵⏵ auto mode on</p>',
-      task: "Найди, почему падает экспорт счетов",
-      steps: ["Читаю src/billing/export.ts", "Нашёл: дата в UTC, а отчёт ждёт МСК", "Правлю formatPeriod() и добавляю тест", "npm test"],
-    },
-    codex: {
-      name: "Codex", title: "codex · ~/shop-api",
-      head: '<p><b class="l-user">&gt;_ Codex</b> <span class="l-dim">~/shop-api</span></p><p class="l-dim">&nbsp;</p>',
-      user: (s) => `<p class="t-band">› ${esc(s)}</p>`,
-      step: (s, c) => `<p class="${c || ""}">• ${esc(s)}</p>`,
-      spin: '<p class="l-dim"><span class="spin">•</span> Working…</p>',
-      foot: '<p class="t-foot">› Ask Codex to do anything <span class="cur"></span></p>',
-      task: "Переведи авторизацию на новые токены",
-      steps: ["Смотрю app/auth/session.ts", "Меняю 6 файлов, старые токены оставляю", "apply_patch app/auth/session.ts +42 −17", "npm run typecheck"],
-    },
-    opencode: {
-      name: "OpenCode", title: "opencode · ~/shop-api",
-      head: '<p class="l-dim">New session</p>',
-      user: (s) => `<p class="t-bar">${esc(s)}</p>`,
-      step: (s, c) => `<p class="${c || ""}">${esc(s)}</p>`,
-      spin: '<p class="l-dim"><span class="spin">■■■</span>□□□ esc interrupt</p>',
-      foot: '<p class="t-foot"><span class="l-acc">Build</span> · OpenCode <span class="cur"></span></p>',
-      task: "Обнови зависимости и почини сборку",
-      steps: ["Читаю package.json: 38 пакетов устарели", "vite 5 → 6, правлю vite.config.ts", "Убираю устаревший плагин", "npm run build"],
-    },
-  };
-  const agentOrder = ["codex", "claude", "opencode"];
+  const dictAgent = (key) => t("agents." + key);
   const scene = $("[data-scene]"), stage = $("[data-stage]", scene);
-  const status = $("[data-status]", scene), lid = $("[data-lid-toggle]", scene), pause = $("[data-pause]", scene);
+  const lid = $("[data-lid-toggle]", scene), pause = $("[data-pause]", scene);
   const win = $("[data-win]", scene), title = $("[data-win-title]", win), workspace = $("[data-workspace]", win);
+  const caption = $("[data-scene-caption]", scene);
+  const app = $(".appcard");
   const modes = $$("[data-mode-btn]", scene), agentButtons = $$("[data-agent-btn]", scene);
   const closedStates = ["working", "done", "asleep", "dead"];
   const timelines = {
@@ -84,58 +117,104 @@
     time: 0, state: "", content: "", playing: !reduced && !forced, visible: false,
   };
 
+  function head(key) {
+    const agent = dictAgent(key);
+    if (key === "claude") return `<div class="t-head"><span class="l-acc">${esc(agent.head)}</span><span class="l-dim">${esc(agent.home)}</span></div>`;
+    if (key === "codex") return `<p><b class="l-user">&gt;_ ${esc(agent.head)}</b> <span class="l-dim">${esc(agent.home)}</span></p><p class="l-dim">&nbsp;</p>`;
+    return `<p class="l-dim">${esc(agent.head)}</p>`;
+  }
+  function userLine(key, text) {
+    if (key === "codex") return `<p class="t-band">› ${esc(text)}</p>`;
+    if (key === "claude") return `<p class="l-user">&gt; ${esc(text)}</p>`;
+    return `<p class="t-bar">${esc(text)}</p>`;
+  }
+  function stepLine(key, text, className) {
+    const bullet = key === "codex" ? "• " : key === "claude" ? "● " : "";
+    return `<p class="${className || ""}">${bullet}${esc(text)}</p>`;
+  }
+  function spinLine(key) {
+    if (key === "claude") return `<p class="spin">· ${esc(t("sceneUi.working"))} <span class="l-dim">(${esc(t("sceneUi.esc"))})</span></p>`;
+    if (key === "opencode") return `<p class="l-dim"><span class="spin">■■■</span>□□□ ${esc(t("sceneUi.interrupt"))}</p>`;
+    return `<p class="l-dim"><span class="spin">•</span> ${esc(t("sceneUi.working"))}</p>`;
+  }
+  function footLine(key) {
+    if (key === "codex") return `<p class="t-foot">› ${esc(t("sceneUi.ask"))} <span class="cur"></span></p>`;
+    if (key === "claude") return `<div class="t-input">&gt; <span class="cur"></span></div><p class="t-foot">⏵⏵ ${esc(t("sceneUi.autoMode"))}</p>`;
+    return `<p class="t-foot"><span class="l-acc">${esc(t("sceneUi.build"))}</span> · ${esc(t("sceneUi.opus"))} <span class="cur"></span></p>`;
+  }
+
   function renderWorkspace(progress, result) {
-    const agent = agents[S.agent];
-    const content = `${S.agent}:${progress}:${result || ""}`;
+    const agent = dictAgent(S.agent);
+    const content = `${lang}:${S.agent}:${progress}:${result || ""}`;
     if (S.content === content) return;
     S.content = content;
-    let output = agent.head + agent.user(agent.task);
+    let output = head(S.agent) + userLine(S.agent, agent.task);
     agent.steps.slice(0, progress).forEach((line, index) => {
-      output += agent.step(line, index === 0 ? "l-dim" : "");
+      output += stepLine(S.agent, line, index === 0 ? "l-dim" : "");
     });
-    if (result === "ok") output += agent.step("Готово · тесты прошли", "win__success l-ok");
-    else if (result === "fail") output += agent.step("Задача прервана", "win__failure l-fail");
-    else if (progress >= 1) output += agent.spin;
-    output += agent.foot;
-    workspace.innerHTML = output;
+    if (result === "ok") output += stepLine(S.agent, t("sceneUi.passed"), "l-ok");
+    else if (result === "fail") output += stepLine(S.agent, t("sceneUi.interrupted"), "l-fail");
+    else if (progress >= 1) output += spinLine(S.agent);
+    workspace.innerHTML = output + footLine(S.agent);
+  }
+
+  const captionKeys = {
+    open: "hero.captionOpen", working: "hero.captionWorking", done: "hero.captionDone",
+    asleep: "hero.captionAsleep", result: "hero.captionResult", dead: "hero.captionDead", fail: "hero.captionFail",
+  };
+
+  function syncApp() {
+    if (!app) return;
+    const off = S.mode === "off";
+    const asleep = off || S.state === "asleep" || S.state === "dead";
+    let heading = t("hero.appAwake"), sub = t("hero.subWorking");
+    if (off) { heading = t("hero.appSleep"); sub = t("hero.subOff"); }
+    else if (S.state === "asleep" || S.state === "dead") { heading = t("hero.appSleep"); sub = t("hero.subAsleep"); }
+    else if (S.state === "done" || S.state === "result") { sub = t("hero.subDone"); }
+    else if (closedStates.includes(S.state)) { sub = t("hero.subClosed"); }
+    sub = sub.replace("{name}", dictAgent(S.agent).name);
+    const headingEl = $("[data-app-title]", app), subEl = $("[data-app-sub]", app);
+    if (headingEl.textContent !== heading) headingEl.textContent = heading;
+    if (subEl.textContent !== sub) subEl.textContent = sub;
+    app.dataset.mood = asleep ? "asleep" : "awake";
+    $$("[data-app-seg]", app).forEach((seg) => {
+      seg.classList.toggle("is-on", seg.dataset.appSeg === (off ? "off" : "auto"));
+    });
   }
 
   function setState(state, progress = 4) {
     renderWorkspace(progress, state === "result" || state === "done" || state === "asleep" ? "ok" : state === "fail" ? "fail" : "");
-    const name = agents[S.agent].name;
-    const caption = {
-      open: name + " работает",
-      working: name + " работает · Mac не спит",
-      done: "Задача готова · Mac скоро уснёт",
-      asleep: "Задача готова · Mac уснул",
-      result: "Готово · тесты прошли",
-      dead: "Mac уснул · работа прервалась",
-      fail: "Задача прервана",
-    }[state];
-    if (status.textContent !== caption) status.textContent = caption;
+    const text = t(captionKeys[state] || "hero.captionOpen").replace("{name}", dictAgent(S.agent).name);
+    if (caption.textContent !== text) caption.textContent = text;
     if (S.state === state) return;
     S.state = state;
     scene.dataset.state = state;
-    lid.setAttribute("aria-label", closedStates.includes(state) ? "Открыть крышку" : "Закрыть крышку");
+    lid.setAttribute("aria-label", closedStates.includes(state) ? t("hero.lidOpen") : t("hero.lidClose"));
+    syncApp();
   }
 
   function syncControls() {
-    const agent = agents[S.agent];
+    const agent = dictAgent(S.agent);
     win.dataset.theme = S.agent;
     scene.dataset.agent = S.agent;
     title.textContent = agent.title;
     scene.dataset.mode = S.mode;
     modes.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.modeBtn === S.mode)));
     agentButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.agentBtn === S.agent)));
+    syncApp();
+  }
+
+  function syncPause() {
+    pause.textContent = S.playing ? t("hero.pause") : t("hero.resume");
   }
 
   function showTime() {
-    const t = S.time, limits = timelines[S.mode];
-    if (t < limits.close) setState("open", Math.min(4, Math.floor(t / 0.72)));
-    else if (t >= limits.open) setState(S.mode === "on" ? "result" : "fail");
+    const time = S.time, limits = timelines[S.mode];
+    if (time < limits.close) setState("open", Math.min(4, Math.floor(time / 0.72)));
+    else if (time >= limits.open) setState(S.mode === "on" ? "result" : "fail");
     else if (S.mode === "off") setState("dead");
-    else if (t < limits.done) setState("working");
-    else if (t < limits.sleep) setState("done");
+    else if (time < limits.done) setState("working");
+    else if (time < limits.sleep) setState("done");
     else setState("asleep");
   }
 
@@ -171,10 +250,11 @@
     showTime();
   });
   pause.hidden = Boolean(reduced || forced);
+  syncPause();
   pause.addEventListener("click", () => {
     S.playing = !S.playing;
     pause.setAttribute("aria-pressed", String(!S.playing));
-    pause.textContent = S.playing ? "Пауза" : "Продолжить";
+    syncPause();
     scheduleFrame();
   });
 
@@ -358,7 +438,7 @@
     S.time += dt;
     if (S.time >= timelines[S.mode].end) {
       if (!S.modePinned) S.mode = S.mode === "on" ? "off" : "on";
-      if (!S.agentPinned && S.mode === "on") S.agent = agentOrder[(agentOrder.indexOf(S.agent) + 1) % agentOrder.length];
+      if (!S.agentPinned && S.mode === "on") S.agent = ["codex", "claude", "opencode"][(["codex", "claude", "opencode"].indexOf(S.agent) + 1) % 3];
       restart();
     } else showTime();
     drawParticles(dt);
@@ -391,14 +471,21 @@
     ['', "", "[1] 48213"],
     ['p', "$ ", "cat ~/bin/keep-awake.sh"],
     ['', "", "while pgrep -q claude; do sleep 60; done"],
-    ['', "", "sudo pmset -a disablesleep 0  ", "# не забыть!!"],
+    ['', "", "sudo pmset -a disablesleep 0  ", "hacks.dontForget"],
     ['p', "$ ", "crontab -e"],
     ['', "", "*/5 * * * * ~/bin/check-agent.sh"],
     ['p', "$ ", "pmset -g | grep -i sleep"],
     ['w', "", " SleepDisabled  1"],
   ];
+  let diyCount = 0;
   function renderDiy(n) {
-    diy.innerHTML = DIY.slice(0, n).map(([k, p, s, c]) => (p ? `<span class="p">${p}</span>` : "") + (k === "w" ? `<span class="w">${esc(s)}</span>` : esc(s)) + (c ? `<span class="c">${esc(c)}</span>` : "")).join("\n");
+    if (!diy) return;
+    diyCount = n;
+    diy.innerHTML = DIY.slice(0, n).map(([kind, prompt, text, comment]) =>
+      (prompt ? `<span class="p">${prompt}</span>` : "") +
+      (kind === "w" ? `<span class="w">${esc(text)}</span>` : esc(text)) +
+      (comment ? `<span class="c">${esc(t(comment))}</span>` : "")
+    ).join("\n");
   }
   if (diy) renderDiy(reduced || forced ? DIY.length : 0);
 
@@ -410,8 +497,11 @@
       const el = e.target;
       el.classList.add("is-seen");
       io.unobserve(el);
-      if (el.contains(diy) && !reduced && !forced) { let n = 0; const id = setInterval(() => { renderDiy(++n); if (n >= DIY.length) clearInterval(id); }, 160); }
-      if (el.contains(toggle)) setTimeout(() => toggle.classList.add("is-on"), reduced ? 0 : 900);
+      if (diy && el.contains(diy) && !reduced && !forced) {
+        let n = 0;
+        const id = setInterval(() => { renderDiy(++n); if (n >= DIY.length) clearInterval(id); }, 160);
+      }
+      if (toggle && el.contains(toggle)) setTimeout(() => toggle.classList.add("is-on"), reduced ? 0 : 900);
     }
   }, { rootMargin: "0px 0px -10% 0px", threshold: 0.05 });
   const entrances = $$("[data-inview], [data-reveal]");
@@ -430,15 +520,23 @@
   } else entrances.forEach((el) => io.observe(el));
 
   /* ---------- Comparison labels for the stacked phone layout ---------- */
-  const heads = $$(".compare thead th").map((th) => th.textContent.trim());
-  $$(".compare tbody tr").forEach((tr) => $$("td", tr).forEach((td, i) => { td.dataset.label = heads[i + 1] || ""; }));
+  function labelCompare() {
+    const heads = $$(".compare thead th").map((th) => th.textContent.trim());
+    $$(".compare tbody tr").forEach((tr) => $$("td", tr).forEach((td, i) => { td.dataset.label = heads[i + 1] || ""; }));
+  }
+  labelCompare();
 
   /* ---------- Copy buttons ---------- */
   $$("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
     const label = $("[data-copy-label]", btn);
-    try { await navigator.clipboard.writeText(btn.dataset.copy); label.textContent = "Скопировано"; btn.classList.add("is-done"); }
-    catch { label.textContent = "Выдели вручную"; }
-    setTimeout(() => { label.textContent = "Скопировать"; btn.classList.remove("is-done"); }, 1800);
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      label.textContent = t("ui.copied");
+      btn.classList.add("is-done");
+    } catch {
+      label.textContent = t("ui.copyManual");
+    }
+    setTimeout(() => { label.textContent = t("ui.copy"); btn.classList.remove("is-done"); }, 1800);
   }));
 
   /* ---------- Tabs ---------- */
@@ -460,38 +558,31 @@
   });
 
   /* ---------- Menu bar replica ---------- */
-  const desk = $("[data-desk]");
-  if (desk) {
-    const st = $("[data-dm-status]", desk), rs = $("[data-dm-reason]", desk), cap = $("[data-dm-cap]", desk);
-    const sub = $("[data-submenu]", desk), subBtn = $("[data-sub-toggle]", desk);
-    const openSub = (open) => {
-      sub.hidden = !open;
-      subBtn.setAttribute("aria-expanded", String(open));
-    };
-    subBtn.addEventListener("click", () => openSub(sub.hidden));
-    desk.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !sub.hidden) {
-        event.preventDefault();
-        openSub(false);
-        subBtn.focus();
-      }
-    });
-    const until = { "На 1 час": "до 00:41", "На 3 часа": "до 02:41", "До отключения": "до отключения" };
-    $$("[data-mode-set]", desk).forEach((b) => b.addEventListener("click", () => {
-      const mode = b.dataset.modeSet;
-      desk.dataset.mode = mode;
-      $$("[data-mode-set]", desk).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      subBtn.classList.toggle("is-selected", mode === "force");
-      subBtn.textContent = mode === "force" ? `Не спать вручную (${until[b.dataset.force]})` : "Не спать вручную";
-      if (mode === "auto") { st.textContent = "Не спит, крышку можно закрыть"; rs.textContent = "Причина: работает: Claude"; cap.textContent = "Крышка закрыта. Агент работает, Mac не спит."; }
-      if (mode === "pause") { st.textContent = "Сон разрешён (обычный режим)"; rs.textContent = "Причина: пауза"; cap.textContent = "Пауза. Закрытый Mac уснёт как обычно."; }
-      if (mode === "force") {
-        st.textContent = "Не спит, крышку можно закрыть";
-        rs.textContent = "Причина: вручную";
-        cap.textContent = "Ручной режим. Mac не спит даже без агента.";
-        openSub(false);
-        subBtn.focus();
-      }
-    }));
+  const desk = $("[data-desk]"), pop = $("[data-pop]");
+  const P = { mode: "auto" };
+  function setPop(mode) {
+    if (!pop || !desk) return;
+    P.mode = mode;
+    pop.dataset.mode = mode;
+    desk.dataset.mode = mode;
+    const titleKey = mode === "off" ? "titleOff" : "titleAuto";
+    const pillKey = mode === "auto" ? "pillAuto" : mode === "always" ? "pillAlways" : "pillOff";
+    const noteKey = mode === "auto" ? "noteAuto" : mode === "always" ? "noteAlways" : "noteOff";
+    const capKey = mode === "auto" ? "captionAuto" : mode === "always" ? "captionAlways" : "captionOff";
+    const subKey = mode === "auto" ? "subAuto" : mode === "always" ? "subAlways" : "subOff";
+    $("[data-pop-title]", pop).textContent = t("menu." + titleKey);
+    $("[data-pop-sub]", pop).textContent = t("menu." + subKey);
+    $("[data-pop-pill]", pop).textContent = t("menu." + pillKey);
+    $("[data-pop-note]", pop).textContent = t("menu." + noteKey);
+    $("[data-pop-caption]", desk).textContent = t("menu." + capKey);
+    $$("[data-pop-mode]", pop).forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.popMode === mode)));
   }
+  if (desk && pop) {
+    $$("[data-pop-mode]", pop).forEach((button) => button.addEventListener("click", () => setPop(button.dataset.popMode)));
+    setPop("auto");
+  }
+
+  booted = true;
+  applyLang(lang);
+  labelCompare();
 })();
