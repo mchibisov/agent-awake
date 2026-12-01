@@ -114,7 +114,10 @@ final class Settings: ObservableObject {
     func flush() {
         guard let work = pendingSave, !work.isCancelled else { return }
         work.cancel(); pendingSave = nil
-        _ = KV.write(text, to: Paths.config)
+        let text = self.text
+        // Same queue as persist(), so an older queued write cannot land after this one.
+        Settings.io.sync { _ = KV.write(text, to: Paths.config) }
+        ServiceClient.setConfig(text)
     }
 
     private func persist() {

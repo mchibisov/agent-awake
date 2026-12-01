@@ -255,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     // MARK: Actions
 
     func writeMode(_ v: String) {
-        if !Mode.set(v) { alert(L10n.t("error.mode"), L10n.t("error.save")) }
+        if !Mode.set(v) { alert(L10n.t("error.mode"), L10n.t("error.save")); return }
         store.setMode(v)
         evaluate()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.store.refresh() }
