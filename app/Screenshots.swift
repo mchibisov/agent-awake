@@ -40,7 +40,7 @@ enum Screenshots {
     static func render(to dir: String) {
         active = true
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        let title = "Agent Awake · " + L10n.t("menu.settings").replacingOccurrences(of: "…", with: "")
+        let title = SettingsView.title
         for (appearance, suffix) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
             for (name, awake) in [("popover", true), ("popover-sleep", false)] {
                 let view = PopoverFrame {

@@ -8,7 +8,7 @@ Free and open source (MIT), no accounts, no servers of its own.
 - `daemon/main.swift`: the root service. Detection, safety cut-offs, status file, XPC listener. Calls `pmset`/`ioreg`/`ps`/`pgrep`/`system_profiler` through PATH, so tests swap in fakes.
 - `daemon/XPCProtocol.swift`: the app/service interface, compiled into both.
 - `daemon/io.github.mchibisov.agent-awake.daemon.plist`: goes to `Contents/Library/LaunchDaemons`; the app registers it with `SMAppService.daemon`, the user allows it in Login Items.
-- `app/`: menu bar app `AgentAwake.app` (AppKit menu + SwiftUI settings window), built with plain `swiftc`, no Xcode project. Bundle id `io.github.mchibisov.agent-awake`.
+- `app/`: menu bar app `AgentAwake.app` (status item + SwiftUI popover and settings window), built with plain `swiftc`, no Xcode project. Bundle id `io.github.mchibisov.agent-awake`. `Store.swift` reads status and `SMAppService` off main (folder watcher + 60 s timer, 3 s only while a window is open); `DesignKit.swift` holds the shared views (Card, Row, Pill, Banner, Segmented); `Report.swift` is "Report a problem" (`collect-report.sh --text`, preview, prefilled GitHub issue).
 - `app/Updater.swift`: self-updater. `latest.json` (GitHub Releases) = `{"manifest": token}`, an Ed25519 token (`t:"update"`) signed with the update key (public `app/UpdateKey.txt`, private `~/.config/agent-awake/update-private.key`, never in the repo); checks sha256, codesign, no downgrade, swaps the bundle with `renamex_np` and relaunches with rollback; after the update the service is re-registered and the user allows it again. Test hooks (`AGENT_AWAKE_UPDATE_*`) exist only in builds with a test key (`-D TESTING`).
 - `scripts/signing/`: Ed25519 token tools (`token.js`, `keygen.js`, `sign.js`) used by `scripts/sign-update.js` and `tests/update-test.sh`.
 - `app/Resources/{en,ru}.lproj/Localizable.strings`: UI strings. Every new string goes into both.
@@ -18,7 +18,7 @@ Free and open source (MIT), no accounts, no servers of its own.
 - `tests/run.sh`: builds the daemon, runs it against fakes in `tests/fakes/` (pmset, ioreg, ps, pgrep, system_profiler, thermal), then `tests/update-test.sh` (needs node).
 - `tests/live-lid-test.sh`: real lid-closed check (`start`, then `report`).
 - `docs/`: `DESIGN.md` (visual rules), `PRODUCT.md` (what it is and for whom), `research*.md` (research and comparison, EN and RU).
-- `assets/`: `logo-master.png` (1024, full-bleed square, no transparency, or macOS 26 frames it) -> `bash scripts/make-icon.sh` builds `app/Resources/AppIcon.icns`; `logo.png` (512, rounded, transparent margin) is the README logo, copied to `app/Resources/Logo.png`. README screenshots: `build/AgentAwake.app/Contents/MacOS/AgentAwake --screenshots <dir> --lang en|ru` renders the settings window offscreen.
+- `assets/`: `logo-master.png` (1024, full-bleed square, no transparency, or macOS 26 frames it) -> `bash scripts/make-icon.sh` builds `app/Resources/AppIcon.icns`; `logo.png` (512, rounded, transparent margin) is the README logo, copied to `app/Resources/Logo.png`. README screenshots: `build/AgentAwake.app/Contents/MacOS/AgentAwake --screenshots docs/screenshots/<lang> --lang en|ru` renders the popover and every settings tab offscreen, light and dark.
 - `site/`: static landing, no build step, hosted on Vercel (`site/vercel.json`). Files: `index.html`, `styles.css`, `main.js`, `install.sh` (curl installer, downloads from GitHub Releases, no sudo). Preview: `cd site && python3 -m http.server 4321`; `?scene=open|closed|done|asleep` freezes the hero for screenshots.
 
 ## Commands
@@ -28,7 +28,8 @@ Free and open source (MIT), no accounts, no servers of its own.
 - Release: bump `VERSION`, edit `scripts/release-notes.json`, `bash scripts/package-release.sh`, upload `build/dist/*` to the GitHub Release.
 
 ## Contracts and traps
-- Settings UI: no `Form` (it re-flows rows on macOS) and no `@State` (its macro plugin ships only with Xcode); use `UIState` and the `Card`/`Row` views.
+- Settings UI: no `Form` (it re-flows rows on macOS) and no `@State`/`@Observable` (their macro plugins ship only with Xcode); use `UIState` and the `Card`/`Row` views. Screenshots use `cacheDisplay`, and AppKit switches render gray there, hence `PillToggle` and `Segmented`.
+- Popover: `.applicationDefined` with our own outside-click and Esc monitors, a fresh `NSHostingController` per open. Run every `NSAlert` through `raise(_:)` (else it can open behind a window). `Settings.save()` is debounced; call `flush()` before reading the file.
 - macOS 26+ shows the ad-hoc `.icns` inside a gray frame (no `actool` without Xcode), so in-app views use `Logo.png`.
 - App -> service: XPC (`setMode`, `setConfig`, `uninstall`), callers checked against the designated requirement of the bundle the service ships in. The service validates and stores `config`/`mode` in root-owned `/Library/Application Support/agent-awake/state/`, and writes `state/status` (key=value) for the app. The app keeps its own copy in `~/Library/Application Support/agent-awake/` and re-sends it when the service appears. The daemon must never write a user-writable path. Change both sides together.
 - Ad-hoc signing: launchd pins the approved service by cdhash. Every build gets a new `CFBundleVersion` (UTC time stamp), so a rebuilt service can be approved again in Login Items (`installService` unregisters and registers). Callers are checked per connection, so a replaced app works with the running service.

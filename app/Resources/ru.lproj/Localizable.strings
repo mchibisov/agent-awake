@@ -199,7 +199,7 @@
 "pop.sub.grace" = "Агент закончил, сон через %d с или раньше";
 "pop.lid_closed" = "крышка закрыта";
 "pop.mode" = "Режим";
-"pop.keep_for" = "Не спать…";
+"pop.keep_for" = "На время…";
 "menu.force.8h" = "8 часов";
 "mode.auto" = "Авто";
 "mode.on" = "Не спать";

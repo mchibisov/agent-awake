@@ -66,6 +66,7 @@ struct SettingsView: View {
 
     static let width: CGFloat = 440
     static let height: CGFloat = 600
+    static var title: String { "Agent Awake · " + L10n.t("menu.settings").replacingOccurrences(of: "…", with: "") }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -108,6 +109,7 @@ struct SettingsView: View {
         }
         .frame(width: Self.width, height: Self.height)
         .background(Theme.ground)
+        .navigationTitle(Self.title)
         .id(s.language)  // re-render all strings when the language changes
     }
 }
@@ -129,6 +131,7 @@ struct GeneralTab: View {
                         Text("Русский").tag("ru")
                         Text("English").tag("en")
                     }.labelsHidden().fixedSize().controlSize(.small)
+                    .accessibilityLabel(L10n.t("settings.language"))
                 }
                 Row(title: L10n.t("settings.login"), hint: Services.inApplications ? nil : L10n.t("settings.login.move"),
                     recommended: rec(ui.login, Defaults.launchAtLogin, onOff(Defaults.launchAtLogin))) {

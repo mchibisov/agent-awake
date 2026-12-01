@@ -132,6 +132,7 @@ struct ReportView: View {
         }
         .padding(18)
         .frame(width: 560, height: 520)
+        .navigationTitle(L10n.t("report.title"))
     }
 }
 

@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var iconKey = ""
+    private var keyMonitor: Any?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         L10n.language = settings.language
@@ -70,6 +71,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         store.onUpdate = { [weak self] in self?.evaluate() }
         NotificationCenter.default.addObserver(self, selector: #selector(probeAgents), name: .agentsChanged, object: nil)
         Services.migrateLoginAgent()
+        // An accessory app has no main menu, so Cmd+W does nothing by itself.
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            guard e.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                  e.charactersIgnoringModifiers == "w", let w = NSApp.keyWindow, w.styleMask.contains(.closable) else { return e }
+            w.performClose(nil)
+            return nil
+        }
         updateIcon(.waiting, tip: "Agent Awake")
         store.start { [weak self] in self?.firstRun() }
         checkLock()
@@ -181,10 +189,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         PopoverActions(
             setMode: { [weak self] in self?.writeMode($0) },
             installService: { [weak self] in self?.closePopover(); self?.installService() },
-            openSettings: { [weak self] in self?.closePopover(); self?.openSettings() },
+            openSettings: { [weak self] in self?.openSettings(); self?.closePopover() },
             checkUpdates: { [weak self] in self?.closePopover(); self?.checkForUpdates(manual: true) },
             installUpdate: { [weak self] in self?.closePopover(); self?.installUpdate() },
-            report: { [weak self] in self?.closePopover(); self?.openReport() },
+            report: { [weak self] in self?.openReport(); self?.closePopover() },
             openLog: { [weak self] in self?.closePopover(); NSWorkspace.shared.open(URL(fileURLWithPath: Paths.log)) },
             open: { [weak self] url in self?.closePopover(); NSWorkspace.shared.open(url) },
             quit: { NSApp.terminate(nil) })
@@ -238,6 +246,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         removeMonitors()
         popover.contentViewController = nil
         store.setFast("popover", false)
+        // Opening activated us; with no window of ours left, give focus back to the app
+        // the user was in (Esc or a click on our icon would otherwise leave keys going nowhere).
+        let ownWindow = [settingsWindow, reportWindow].contains { $0?.isVisible == true }
+        if NSApp.isActive && !ownWindow && NSApp.modalWindow == nil { NSApp.hide(nil) }
     }
 
     // MARK: Actions
@@ -336,7 +348,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func updateWindowTitle() {
-        settingsWindow?.title = "Agent Awake · " + L10n.t("menu.settings").replacingOccurrences(of: "…", with: "")
+        settingsWindow?.contentViewController?.title = SettingsView.title
+        settingsWindow?.title = SettingsView.title
     }
 
     // MARK: Problem report
@@ -348,7 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let view = ReportView(model: model) { window?.close() }
         let w = NSWindow(contentViewController: NSHostingController(rootView: view))
         w.styleMask = [.titled, .closable]
-        w.title = L10n.t("report.title")
+        w.contentViewController?.title = L10n.t("report.title")
         w.isReleasedWhenClosed = false
         w.delegate = self
         window = w
