@@ -1,0 +1,10 @@
+CONTEXT.md
+build/
+*.zip
+.DS_Store
+!AGENTS.md
+site/download/
+.impeccable/review/
+.impeccable/mocks/
+docs/spec.md
+archive/

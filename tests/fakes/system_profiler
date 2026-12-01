@@ -1,0 +1,14 @@
+#!/bin/bash
+# Fake displays: $FAKE_DIR/external present = an external display is online.
+echo "Graphics/Displays:
+
+    Apple M4 Pro:
+
+      Displays:
+        Color LCD:
+          Online: Yes
+          Connection Type: Internal"
+[ -f "$FAKE_DIR/external" ] && echo "        DELL U2720Q:
+          Resolution: 3840 x 2160
+          Online: Yes"
+exit 0

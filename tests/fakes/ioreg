@@ -1,0 +1,2 @@
+#!/bin/bash
+echo "      \"AppleClamshellState\" = $(cat "$FAKE_DIR/lid" 2>/dev/null || echo No)"

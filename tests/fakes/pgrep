@@ -1,0 +1,4 @@
+#!/bin/bash
+# Fake `pgrep -P <pid>` (children of a process); anything else goes to the real pgrep.
+if [ "$1" = "-P" ]; then cat "$FAKE_DIR/children_$2" 2>/dev/null; exit 0; fi
+exec /usr/bin/pgrep "$@"

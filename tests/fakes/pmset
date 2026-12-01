@@ -1,0 +1,15 @@
+#!/bin/bash
+# Fake pmset driven by files in $FAKE_DIR. A word in $FAKE_DIR/fail (e.g.
+# "disablesleep") makes matching changes fail without effect.
+fails() { grep -qw "$1" "$FAKE_DIR/fail" 2>/dev/null; }
+case "$*" in
+  "-g assertions") cat "$FAKE_DIR/assertions" 2>/dev/null ;;
+  "-g batt") cat "$FAKE_DIR/batt" ;;
+  "-g") echo " SleepDisabled		$(cat "$FAKE_DIR/sleepdisabled" 2>/dev/null || echo 0)"
+        [ -f "$FAKE_DIR/powermode" ] && echo " powermode            $(cat "$FAKE_DIR/powermode")" ;;
+  "-a disablesleep 0"|"-a disablesleep 1") fails disablesleep && exit 1; echo "${*: -1}" > "$FAKE_DIR/sleepdisabled" ;;
+  "-b powermode "[0-2]) fails powermode && exit 1; echo "${*: -1}" > "$FAKE_DIR/powermode" ;;
+  "sleepnow") echo slept >> "$FAKE_DIR/events" ;;
+  "displaysleepnow") echo blanked >> "$FAKE_DIR/events" ;;
+  *) echo "fake pmset: unsupported $*" >&2; exit 1 ;;
+esac
