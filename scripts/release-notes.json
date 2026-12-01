@@ -1,4 +1,4 @@
 {
-  "ru": "Agent Awake 2.0: бесплатный открытый проект (MIT), без лицензии и пробного периода. Новый интерфейс, переименование из AgentNoSleep, кнопка «Сообщить о проблеме». После обновления разрешите службу в Login Items.",
-  "en": "Agent Awake 2.0: free and open source (MIT), no license key or trial. New interface, renamed from AgentNoSleep, a Report a problem button. After the update, allow the service again in Login Items."
+  "ru": "Agent Awake 2.0.1: исправлена потеря настроек безопасности при быстром выходе, режим не применяется при ошибке записи.",
+  "en": "Agent Awake 2.0.1: fixes safety settings being lost on a quick quit, and a mode is no longer applied when saving it fails."
 }
