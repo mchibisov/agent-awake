@@ -218,14 +218,14 @@ window.AGENT_AWAKE_I18N = {
       networkQ: "What does Agent Awake send to the internet?",
       networkA: "Only update checks: a signed manifest and the build from GitHub. It never sends your files, your code or what the agent is doing.",
       freeQ: "Is it really free?",
-      freeA: "Yes. MIT, no account, no license key, no paid tier. Support is optional and goes straight to the person who builds it."
+      freeA: "Yes. MIT, no account, no license key, no paid tier."
     },
     support: {
       title: "Keep it free.",
-      lead: "There is no paid tier and no license key. If Agent Awake saved you a night, you can support it on Boosty. A star on GitHub helps just as much.",
-      boosty: "Support on Boosty",
+      lead: "A star on GitHub helps other people find Agent Awake.",
+      boosty: "Support the project",
       star: "Star on GitHub",
-      note: "One-time or monthly. Russian cards and SBP work."
+      note: "Donations are unavailable for now."
     },
     footer: {
       tag: "Open source, MIT",
@@ -459,14 +459,14 @@ window.AGENT_AWAKE_I18N = {
       networkQ: "Что Agent Awake отправляет в интернет?",
       networkA: "Ничего, кроме проверки обновлений: приложение скачивает подписанный манифест и сборку с GitHub. Файлы, код и то, чем занят агент, приложение не отправляет.",
       freeQ: "Это правда бесплатно?",
-      freeA: "Да. MIT, без аккаунта, без ключа и без платного тарифа. Поддержка по желанию и идёт напрямую человеку, который делает приложение."
+      freeA: "Да. MIT, без аккаунта, без ключа и без платного тарифа."
     },
     support: {
       title: "Помоги оставить бесплатным.",
-      lead: "Платного тарифа и ключа нет. Если Agent Awake спас тебе ночь, можно поддержать на Boosty. Звезда на GitHub помогает не меньше.",
-      boosty: "Поддержать на Boosty",
+      lead: "Звезда на GitHub помогает другим найти Agent Awake.",
+      boosty: "Поддержать проект",
       star: "Звезда на GitHub",
-      note: "Разово или каждый месяц. Карты РФ и СБП работают."
+      note: "Донаты пока недоступны."
     },
     footer: {
       tag: "Открытый код, MIT",

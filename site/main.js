@@ -10,7 +10,6 @@
   const forced = forcedRaw === "closed" ? "working" : forcedRaw;
   if (forced) root.classList.add("is-capture");
 
-  const SITE = { support: "https://boosty.to/" };
   const LANGS = ["en", "ru"];
   const DICTS = window.AGENT_AWAKE_I18N || { en: {}, ru: {} };
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
@@ -71,7 +70,6 @@
   $$("[data-set-lang]").forEach((button) => {
     button.addEventListener("click", () => chooseLang(button.dataset.setLang, true));
   });
-  $$("[data-support]").forEach((link) => { link.href = SITE.support; });
 
   /* Keyboard and desktop scene */
   const keys = $(".laptop__keys");

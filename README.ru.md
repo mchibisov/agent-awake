@@ -129,7 +129,7 @@ git clone https://github.com/mchibisov/agent-awake.git && cd agent-awake && bash
 
 ## Звезда и поддержка
 
-Agent Awake бесплатный и с открытым кодом (MIT), без аккаунтов и серверов. Если он сэкономил вам ночь, [звезда на GitHub](https://github.com/mchibisov/agent-awake) поможет другим его найти. Проект можно [поддержать на Boosty](https://boosty.to/). Ошибки и идеи: [issues](https://github.com/mchibisov/agent-awake/issues) или «Сообщить о проблеме» в меню приложения.
+Agent Awake бесплатный и с открытым кодом (MIT), без аккаунтов и серверов. Если он сэкономил вам ночь, [звезда на GitHub](https://github.com/mchibisov/agent-awake) поможет другим его найти. Ошибки и идеи: [issues](https://github.com/mchibisov/agent-awake/issues) или «Сообщить о проблеме» в меню приложения.
 
 ---
 

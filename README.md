@@ -129,7 +129,7 @@ Every setting shows its recommended value, **Restore defaults** resets them all.
 
 ## Star and support
 
-Agent Awake is free and open source (MIT), with no accounts and no servers. If it saved you a night, a [star on GitHub](https://github.com/mchibisov/agent-awake) helps people find it. You can also [support the project on Boosty](https://boosty.to/). Bugs and ideas: [issues](https://github.com/mchibisov/agent-awake/issues), or **Report a problem** in the app menu.
+Agent Awake is free and open source (MIT), with no accounts and no servers. If it saved you a night, a [star on GitHub](https://github.com/mchibisov/agent-awake) helps people find it. Bugs and ideas: [issues](https://github.com/mchibisov/agent-awake/issues), or **Report a problem** in the app menu.
 
 ---
 
