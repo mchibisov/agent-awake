@@ -123,6 +123,35 @@ setup; mode "force:$((NOW - 10))"; run
   check "expired force is off" off idle
 setup; mode force:12abc; run; check "malformed force reads as auto" off idle
 
+setup; mode "force:$((NOW + 3600)):pause:60"; run
+  expect "live timer preserves its fallback and preset" '[ "$(st mode)" = "force:$((NOW + 3600)):pause:60" ]'
+  check "live timer overrides Off" on manual
+setup; assertion "$EL"; mode "force:$((NOW - 10)):pause:15"; run; run
+  expect "timer persists the return to Off across restart" '[ "$(st mode)" = pause ] && [ "$(cat "$S/mode")" = pause ]'
+  check "expired timer does not reenable Auto" off paused
+setup; assertion "$EL"; mode "force:$((NOW - 10)):auto:custom"; run
+  check "expired timer returns to Auto" on working:Codex
+setup; mode force:0:pause:forever; run
+  check "indefinite timer overrides Off" on manual
+setup; mode force:0:pause:15; run
+  check "malformed indefinite timer is rejected" off idle
+setup; mode force:000; run
+  check "legacy zero-padded timer does not become indefinite" off idle
+
+# Display automation
+setup; config display_on_ac=1; run
+  expect "display assertion requested on AC and open lid" '[ "$(st display_on_ac)" = 1 ]'
+  batt 99; run
+  expect "display assertion released on battery" '[ "$(st display_on_ac)" = 0 ]'; rm -rf "$T"
+setup; config display_on_ac=1; echo serious > "$FAKE_DIR/thermal"; run
+  expect "display assertion suppressed by thermal protection" '[ "$(st display_on_ac)" = 0 ]'; rm -rf "$T"
+setup; mode force:0; echo Yes > "$FAKE_DIR/lid"; config keep_display=1; run
+  expect "closed lid requests dimming while display stays on" '[ "$(st dim_display)" = 1 ]'
+  echo No > "$FAKE_DIR/lid"; run
+  expect "opening lid clears dimming" '[ "$(st dim_display)" = 0 ]'; rm -rf "$T"
+setup; mode force:0; echo Yes > "$FAKE_DIR/lid"; config keep_display=1 dim_closed_lid=0; run
+  expect "dimming respects its own setting" '[ "$(st dim_display)" = 0 ]'; rm -rf "$T"
+
 # max_hours
 setup; assertion "$EL"; config max_hours=1; HOUR=1 run 3 1; check "max_hours cuts a stuck session" off max_hours
 setup; assertion "$EL"; config max_hours=08; HOUR=100 run 3 1; check "zero-padded max_hours does not crash" on "working:Codex"

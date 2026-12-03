@@ -33,6 +33,10 @@ enum ServiceInstallState {
 /// UI-only state. A class instead of @State, because the @State macro needs
 /// Xcode's macro plugin and the app must build with Command Line Tools alone.
 final class UIState: ObservableObject {
+    @Published var choosingTimer = false
+    @Published var timerCalendarOpen = false
+    @Published var timerDate = Date()
+    @Published var showStarOffer = false
     @Published var tab = 0
     /// Read off the main thread when the window opens.
     @Published var login = Screenshots.active
@@ -143,9 +147,13 @@ struct GeneralTab: View {
                     .disabled(!Services.inApplications && !ui.login)
                 }
                 Row(title: L10n.t("settings.notifications"), hint: L10n.t("settings.notifications.hint"),
-                    recommended: rec(s.notifications, Defaults.notifications, onOff(Defaults.notifications)), last: true) {
+                    recommended: rec(s.notifications, Defaults.notifications, onOff(Defaults.notifications))) {
                     Toggle(L10n.t("settings.notifications"), isOn: $s.notifications).labelsHidden().toggleStyle(PillToggle())
                         .onChange(of: s.notifications) { _, v in if v { Services.requestNotificationPermission() } }
+                }
+                Row(title: L10n.t("settings.display_ac"), hint: L10n.t("settings.display_ac.hint"),
+                    recommended: rec(s.displayOnAC, Defaults.displayOnAC, onOff(Defaults.displayOnAC)), last: true) {
+                    Toggle(L10n.t("settings.display_ac"), isOn: $s.displayOnAC).labelsHidden().toggleStyle(PillToggle())
                 }
             }
             SectionTitle(text: L10n.t("section.lid")).padding(.top, 4)
@@ -161,6 +169,11 @@ struct GeneralTab: View {
                         .padding(.horizontal, 12).padding(.vertical, 8)
                     Divider().padding(.leading, 12)
                 }
+                Row(title: L10n.t("settings.dim_lid"), hint: L10n.t("settings.dim_lid.hint"),
+                    recommended: rec(s.dimClosedLid, Defaults.dimClosedLid, onOff(Defaults.dimClosedLid))) {
+                    Toggle(L10n.t("settings.dim_lid"), isOn: $s.dimClosedLid)
+                        .labelsHidden().toggleStyle(PillToggle()).disabled(!s.keepDisplay)
+                }
                 Row(title: L10n.t("settings.lowpower"), hint: L10n.t("settings.lowpower.hint"),
                     recommended: rec(s.lowPowerLid, Defaults.lowPowerLid, onOff(Defaults.lowPowerLid)), last: true) {
                     Toggle(L10n.t("settings.lowpower"), isOn: $s.lowPowerLid).labelsHidden().toggleStyle(PillToggle())
@@ -169,6 +182,8 @@ struct GeneralTab: View {
         }
         .onChange(of: s.language) { _, _ in s.save() }
         .onChange(of: s.notifications) { _, _ in s.save() }
+        .onChange(of: s.displayOnAC) { _, _ in s.save() }
+        .onChange(of: s.dimClosedLid) { _, _ in s.save() }
         .onChange(of: s.keepDisplay) { _, _ in s.save() }
         .onChange(of: s.lowPowerLid) { _, _ in s.save() }
     }
@@ -422,21 +437,21 @@ struct AboutTab: View {
 
             if ui.upgradeHint {
                 Banner(icon: "arrow.triangle.2.circlepath", text: L10n.t("update.service.text"), color: Theme.warning,
-                       button: L10n.t("about.open_login_items"), action: Services.openLoginItems)
+                       button: L10n.t("about.open_login_items"), action: actions.openLoginItems)
             } else if !ui.serviceInstall.showsWaiting && Services.serviceNeedsApproval {
                 Banner(icon: "hand.raised", text: L10n.t("about.install.approve"), color: Theme.warning,
-                       button: L10n.t("about.open_login_items"), action: Services.openLoginItems,
+                       button: L10n.t("about.open_login_items"), action: actions.openLoginItems,
                        secondary: (L10n.t("about.reinstall"), actions.installService))
             } else if ui.serviceInstall.needsRecovery(st) {
                 Banner(icon: "wrench.and.screwdriver", text: L10n.t("about.install.recover"), color: Theme.warning,
                        button: L10n.t("about.reinstall"), action: actions.installService,
-                       secondary: (L10n.t("about.open_login_items"), Services.openLoginItems))
+                       secondary: (L10n.t("about.open_login_items"), actions.openLoginItems))
             }
 
             Card {
                 Row(title: L10n.t("about.service"), status: serviceState(st)) {
                     if Services.serviceNeedsApproval && !ui.serviceInstall.showsWaiting {
-                        Button(L10n.t("about.open_login_items")) { Services.openLoginItems() }.controlSize(.small)
+                        Button(L10n.t("about.open_login_items"), action: actions.openLoginItems).controlSize(.small)
                     } else if ui.serviceInstall.inProgress {
                         ProgressView().controlSize(.small)
                     } else {
@@ -474,9 +489,8 @@ struct AboutTab: View {
                 LinkRow(icon: "star", title: L10n.t("link.star"), hint: L10n.t("link.star.hint"), external: true) {
                     actions.open(Links.repo)
                 }
-                LinkRow(icon: "heart", title: L10n.t("link.support"), hint: L10n.t("link.support.hint"), external: true) {
-                    actions.open(Links.support)
-                }
+                LinkRow(icon: "heart", title: L10n.t("link.support"), hint: L10n.t("link.support.hint")) {}
+                    .disabled(true)
                 LinkRow(icon: "ladybug", title: L10n.t("menu.report"), hint: L10n.t("report.hint"), action: actions.report)
                 LinkRow(icon: "doc.text", title: L10n.t("menu.log"), action: actions.openLog)
                 LinkRow(icon: "menubar.rectangle", title: L10n.t("about.menu_icons"), last: true) { ui.showMenuBarIcons.toggle() }

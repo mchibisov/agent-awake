@@ -5,8 +5,9 @@ import SwiftUI
 @main
 struct AgentAwakeMain {
     static func main() {
-        let app = NSApplication.shared
         let args = CommandLine.arguments
+        if args.contains("--display-brightness-helper") { DisplayBrightness.run(); return }
+        let app = NSApplication.shared
         if let i = args.firstIndex(of: "--screenshots"), i + 1 < args.count {
             app.setActivationPolicy(.prohibited)
             if let j = args.firstIndex(of: "--lang"), j + 1 < args.count { L10n.language = args[j + 1] }
@@ -50,12 +51,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var didRetryServiceStart = false
     // The daemon publishes status on launch and every 10 seconds thereafter.
     private let serviceStartTimeout: TimeInterval = 18
+    private let pendingStarOfferKey = "firstInstallStarOfferPending"
     /// nil = unknown; checked at launch and whenever the settings window opens.
     var lockImmediate: Bool?
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var iconKey = ""
     private var keyMonitor: Any?
+    private var brightnessHelper: FileHandle?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         L10n.language = settings.language
@@ -81,15 +84,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         updateIcon(.waiting, tip: "Agent Awake")
         store.start { [weak self] in self?.firstRun() }
         checkLock()
+        brightnessHelper = DisplayBrightness.launch()
         startUpdates()
     }
 
-    func applicationWillTerminate(_ n: Notification) { settings.flush() }
+    func applicationWillTerminate(_ n: Notification) {
+        try? brightnessHelper?.close()
+        settings.flush()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        closePopover()
+        if !Health.of(store, ui).reachable { ui.tab = 3 }
+        openSettings()
+        return false
+    }
 
     /// After the first background read, so the service state is known.
     private func firstRun() {
         guard !UserDefaults.standard.bool(forKey: "didFirstRun") else { return }
         UserDefaults.standard.set(true, forKey: "didFirstRun")
+        if !Services.serviceInstalled { UserDefaults.standard.set(true, forKey: pendingStarOfferKey) }
         if Defaults.launchAtLogin { Services.setLaunchAtLogin(true) { [weak self] in self?.ui.login = $0 } }
         if !Services.serviceInstalled && !Services.serviceNeedsApproval {
             DispatchQueue.main.async { self.offerServiceInstall() }
@@ -124,8 +139,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let reachable = installed && !store.stale && !ui.serviceInstall.inProgress
         if reachable && !serviceWasReachable { Services.syncService() }
         serviceWasReachable = reachable
+        let effective = store.effectiveMode
+        if effective != store.mode, Mode.set(effective) { store.setMode(effective) }
         // The service keeps its own copy of the mode; repair it if they differ (for example after a reinstall).
-        if reachable && st.mode != store.effectiveMode { ServiceClient.setMode(store.mode) }
+        if reachable && st.mode != effective { ServiceClient.setMode(effective) }
         updateTick(st)
 
         let health = Health.of(store, ui)
@@ -189,6 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         PopoverActions(
             setMode: { [weak self] in self?.writeMode($0) },
             installService: { [weak self] in self?.closePopover(); self?.installService() },
+            openLoginItems: { [weak self] in self?.openLoginItems() },
             openSettings: { [weak self] in self?.openSettings(); self?.closePopover() },
             checkUpdates: { [weak self] in self?.closePopover(); self?.checkForUpdates(manual: true) },
             installUpdate: { [weak self] in self?.closePopover(); self?.installUpdate() },
@@ -201,6 +219,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     @objc func togglePopover() {
         if popover.isShown { closePopover(); return }
         guard let b = item.button else { return }
+        if UserDefaults.standard.bool(forKey: pendingStarOfferKey),
+           Services.serviceInstalled, !store.stale, Services.serviceMatches(store.status) {
+            UserDefaults.standard.removeObject(forKey: pendingStarOfferKey)
+            ui.showStarOffer = true
+        }
         // A fresh SwiftUI tree on every open: a reused hosting controller kept a stale
         // size and anchor. It is released again in popoverDidClose.
         let host = NSHostingController(rootView: PopoverView(store: store, ui: ui, s: settings, actions: popoverActions))
@@ -214,6 +237,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func closePopover() { if popover.isShown { popover.performClose(nil) } }
+
+    private func openLoginItems() {
+        closePopover()
+        Services.openLoginItems()
+    }
 
     /// .applicationDefined: we close it ourselves. A click in another app closes it
     /// (except on our own icon, whose action toggles it); Esc closes it; a click in
@@ -244,6 +272,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     func popoverDidClose(_ notification: Notification) {
         removeMonitors()
+        ui.choosingTimer = false
+        ui.timerCalendarOpen = false
+        ui.showStarOffer = false
         popover.contentViewController = nil
         store.setFast("popover", false)
         // Opening activated us; with no window of ours left, give focus back to the app
@@ -275,7 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             if let started = started {
                 self.serviceStartDeadline = Date().addingTimeInterval(self.serviceStartTimeout)
                 self.ui.serviceInstall = .waiting(since: started)
-                if Services.daemon.status == .requiresApproval { Services.openLoginItems() }
+                if Services.daemon.status == .requiresApproval { self.openLoginItems() }
             } else if let previous = previous {
                 self.ui.serviceInstall = .timedOut(since: previous)
             } else {

@@ -50,15 +50,13 @@
 "about.service.starting" = "Starting service…";
 "about.service.retrying" = "Retrying registration…";
 "about.service.timeout" = "service did not start";
-"about.install.recover" = "Reinstall the service from Agent Awake. If macOS asks for approval, turn on Agent Awake in Login Items under “Allow in the Background.”";
+"about.install.recover" = "Reinstall the service here. If macOS asks for approval, open System Settings → General → Login Items & Extensions and turn on Agent Awake under App Background Activity.";
 "about.update" = "Check for updates";
 "about.uninstall" = "Uninstall completely";
 "about.uninstall.hint" = "Removes the service, the app, the OpenCode and Kilo plugins and restores normal sleep.";
 "about.uninstall.confirm" = "Uninstall Agent Awake?";
 "about.uninstall.message" = "The service, the app and the OpenCode and Kilo plugins will be removed and normal sleep restored.";
 
-"menu.force.1h" = "For 1 hour";
-"menu.force.3h" = "For 3 hours";
 "menu.settings" = "Settings…";
 "menu.report" = "Report a Problem…";
 "menu.log" = "Open log";
@@ -146,7 +144,7 @@
 "thermal.unknown" = "temperature unknown";
 "unit.hours.short" = "h";
 "error.not_in_applications" = "Move Agent Awake to the Applications folder first, then open it from there.";
-"about.install.approve" = "Turn on Agent Awake under “Allow in the Background” if it’s off. If it’s already on, reinstall the service here.";
+"about.install.approve" = "In System Settings, choose General → Login Items & Extensions, then turn on Agent Awake under App Background Activity. If it’s already on and the service is still waiting, reinstall it here.";
 "about.service.approval" = "waiting for approval";
 "about.open_login_items" = "Open Login Items…";
 "status.needs_approval" = "Allow the service in Login Items";
@@ -165,7 +163,7 @@
 "update.busy.title" = "Install Agent Awake %@ now?";
 "update.busy.text" = "An agent is working and Agent Awake is keeping your Mac awake. Installing restarts the service and stops that protection for a moment. You can install when the agent finishes.";
 "update.busy.wait" = "When the Agent Finishes";
-"update.service.text" = "macOS asks to allow the service again after every update of this app. In System Settings → General → Login Items, under “Allow in the Background,” turn Agent Awake on. Protection resumes as soon as you do.";
+"update.service.text" = "After an update, macOS may ask for approval again. In System Settings → General → Login Items & Extensions, turn on Agent Awake under App Background Activity.";
 "update.error.network" = "Could not reach GitHub. Check the connection and try again.";
 "update.error.signature" = "The update signature is not valid. Nothing was installed.";
 "update.error.manifest" = "The update description is damaged. Nothing was installed.";
@@ -199,14 +197,12 @@
 "pop.sub.grace" = "Agent finished, sleeping in up to %d s";
 "pop.lid_closed" = "lid closed";
 "pop.mode" = "Mode";
-"pop.keep_for" = "Keep awake for";
-"menu.force.8h" = "For 8 hours";
 "mode.auto" = "Auto";
 "mode.on" = "Always on";
 "mode.off" = "Off";
 "mode.auto.help" = "Stays awake with the lid closed only while an agent works, plus %d s after.";
 "mode.on.help" = "Stays awake until you switch back. Battery and heat limits still apply.";
-"mode.timer.help" = "Stays awake until %@, then back to Auto. Battery and heat limits still apply.";
+"mode.timer.help" = "Stays awake until %@, then returns to %@. Battery and heat limits still apply.";
 "mode.off.help" = "Normal macOS sleep: closing the lid stops the agent.";
 "mode.pending" = "Takes effect once the service runs.";
 "pop.now" = "Now";
@@ -226,7 +222,7 @@
 "link.star" = "Star on GitHub";
 "link.star.hint" = "Free and open source. A star helps others find it.";
 "link.support" = "Support the project";
-"link.support.hint" = "A small donation, no strings attached.";
+"link.support.hint" = "Coming later.";
 "report.title" = "Report a problem";
 "report.hint" = "Review the report, then open a GitHub issue";
 "report.explain" = "This is everything the report contains: versions, settings, the service log and recent sleep events. Your user name and home folder are removed. Nothing is sent until you open the issue; the full text is copied to the clipboard so you can paste it there.";
@@ -244,3 +240,17 @@
 "pop.heat.serious" = "Hot";
 "pop.heat.critical" = "Overheating";
 "pop.heat.unknown" = "Unknown";
+"timer.minutes" = "%d min";
+"timer.hours" = "%d h";
+"timer.custom" = "Until…";
+"timer.start" = "Start";
+"settings.dim_lid" = "Dim built-in display with lid closed";
+"settings.dim_lid.hint" = "Applies while lid protection and Keep display on are active.";
+"settings.display_ac" = "Keep display on while plugged in";
+"settings.display_ac.hint" = "Leaving a static image on for long periods can cause burn-in.";
+
+"timer.date" = "Date";
+"timer.time" = "Time";
+"timer.future" = "Choose a time in the future.";
+
+"timer.calendar" = "Calendar";

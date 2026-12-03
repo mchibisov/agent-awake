@@ -12,6 +12,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-111?style=flat-square&logo=apple" alt="macOS 14+">
   <img src="https://img.shields.io/badge/chip-Apple%20silicon-111?style=flat-square" alt="Apple silicon">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
@@ -19,7 +20,8 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="640" alt="Demo: the lid closes, the agent keeps working">
+  <img src="assets/demo.webp" width="440" alt="Demo: the lid closes, the agent keeps working">
+  <br><a href="https://agent-awake.vercel.app/?lang=en">Try the interactive demo</a>
 </p>
 
 <p align="center">
@@ -41,13 +43,23 @@ Closing the lid puts a MacBook to sleep, and your agent stops mid-task. `caffein
 
 ## Install
 
-**One command** (no sudo; it checks the checksum and the signature):
+**Terminal (recommended).** The installer checks the checksum and signature.
 
 ```bash
 curl -fsSL https://agent-awake.vercel.app/install.sh | bash
 ```
 
-**Or download** `AgentAwake.zip` from [Releases](https://github.com/mchibisov/agent-awake/releases/latest), move the app to Applications and open it. It is not notarized by Apple, so the first time open System Settings → Privacy & Security → **Open Anyway**. Then click **Install service…** and allow Agent Awake in System Settings → General → Login Items (the app opens it). macOS asks for this again after every app update.
+**Homebrew**
+
+```bash
+brew install --cask mchibisov/tap/agent-awake
+```
+
+Open Agent Awake from Applications. To update with Homebrew, run `brew upgrade --cask agent-awake`.
+
+**Or download** `AgentAwake.zip` from [Releases](https://github.com/mchibisov/agent-awake/releases/latest), move the app to Applications and open it. It is not notarized by Apple, so the first time open System Settings → Privacy & Security → **Open Anyway**.
+
+After installation, open Agent Awake and click **Install service…**. In System Settings → General → **Login Items & Extensions**, enable **AgentAwake** under **Background App Activity**. macOS may ask for approval again after an update.
 
 **Or build from source** (needs only `xcode-select --install`):
 
@@ -70,7 +82,10 @@ Then open Settings → **Agents** and press **Set up** next to each agent. Agent
 
 - ☕ an agent is working: sleep is off, you can close the lid
 - 🌙 nothing is working: normal sleep
+- ❗ the service needs attention: open Agent Awake for the next step
 - ☀️ / ⏸ manual "stay awake" or pause from the menu
+
+The menu bar popover lets you stay awake for a preset duration or until a chosen date and time. When the timer ends, Agent Awake returns to the previous mode. Settings also let you keep the display on while plugged in and dim the built-in display with the lid closed when lid protection and Keep display on are active.
 
 A small root service checks every 10 s whether Codex, Claude Code, OpenCode or Kilo is doing local work (from the signals the agents themselves raise, see [research](docs/research.md)) and flips `pmset disablesleep`. With the lid closed it turns the screen off (the Mac locks if macOS asks for the password right away). When the work ends it waits 90 s, restores sleep, and puts the Mac to sleep right away if the lid is closed and no external display is connected. It only ever undoes the sleep setting it changed itself.
 
@@ -114,7 +129,7 @@ Every setting shows its recommended value, **Restore defaults** resets them all.
 
 ## Star and support
 
-Agent Awake is free and open source (MIT), with no accounts and no servers. If it saved you a night, a [star on GitHub](https://github.com/mchibisov/agent-awake) helps people find it. You can also [support the project on Boosty](https://boosty.to/). Bugs and ideas: [issues](https://github.com/mchibisov/agent-awake/issues), or **Report a problem** in the app menu.
+Agent Awake is free and open source (MIT), with no accounts and no servers. If it saved you a night, a [star on GitHub](https://github.com/mchibisov/agent-awake) helps people find it. Bugs and ideas: [issues](https://github.com/mchibisov/agent-awake/issues), or **Report a problem** in the app menu.
 
 ---
 

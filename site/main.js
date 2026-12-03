@@ -10,7 +10,6 @@
   const forced = forcedRaw === "closed" ? "working" : forcedRaw;
   if (forced) root.classList.add("is-capture");
 
-  const SITE = { support: "https://boosty.to/" };
   const LANGS = ["en", "ru"];
   const DICTS = window.AGENT_AWAKE_I18N || { en: {}, ru: {} };
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
@@ -71,7 +70,6 @@
   $$("[data-set-lang]").forEach((button) => {
     button.addEventListener("click", () => chooseLang(button.dataset.setLang, true));
   });
-  $$("[data-support]").forEach((link) => { link.href = SITE.support; });
 
   /* Keyboard and desktop scene */
   const keys = $(".laptop__keys");
@@ -186,10 +184,10 @@
     renderWorkspace(progress, state === "result" || state === "done" || state === "asleep" ? "ok" : state === "fail" ? "fail" : "");
     const text = t(captionKeys[state] || "hero.captionOpen").replace("{name}", dictAgent(S.agent).name);
     if (caption.textContent !== text) caption.textContent = text;
+    lid.setAttribute("aria-label", closedStates.includes(state) ? t("hero.lidOpen") : t("hero.lidClose"));
     if (S.state === state) return;
     S.state = state;
     scene.dataset.state = state;
-    lid.setAttribute("aria-label", closedStates.includes(state) ? t("hero.lidOpen") : t("hero.lidClose"));
     syncApp();
   }
 
@@ -538,24 +536,6 @@
     }
     setTimeout(() => { label.textContent = t("ui.copy"); btn.classList.remove("is-done"); }, 1800);
   }));
-
-  /* ---------- Tabs ---------- */
-  const tabs = $$('[role="tab"]');
-  function selectTab(tab) {
-    tabs.forEach((x) => {
-      const on = x === tab;
-      x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1;
-      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
-    });
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => selectTab(tab));
-    tab.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      const nx = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-      selectTab(nx); nx.focus();
-    });
-  });
 
   /* ---------- Menu bar replica ---------- */
   const desk = $("[data-desk]"), pop = $("[data-pop]");

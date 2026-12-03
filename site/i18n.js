@@ -191,23 +191,16 @@ window.AGENT_AWAKE_I18N = {
     },
     install: {
       title: "Install in one command",
-      intro: "The installer checks the build and opens Agent Awake. The app then walks you through the service approval and agent setup.",
-      tabsLabel: "Install method",
-      term: "Terminal",
-      brew: "Homebrew",
-      zip: ".zip",
-      term1: "Open Terminal and paste the command. The script downloads the app, checks the checksum and the signature, and puts it in Applications. It asks for no password.",
-      term2: "Agent Awake opens by itself. Press Install service.",
-      term3: "Turn on Agent Awake in System Settings: General, Login Items, Allow in the Background. The app opens this screen for you.",
+      term: "Terminal (recommended)",
+      term1: "The script verifies the download, installs the app and opens it.",
       termScript: "See what the script does",
-      brew1: "With Homebrew installed, run:",
-      brew2: "Homebrew checks the build and puts it in Applications. Updates come with brew upgrade --cask agent-awake.",
-      brew3: "Press Install service, then allow Agent Awake in Login Items.",
+      brew: "Homebrew",
+      brew1: "Install with Homebrew, then open Agent Awake from Applications.",
+      brewUpdate: "To update with Homebrew, run",
+      setup: "Open Agent Awake and press Install service. In System Settings → General → Login Items & Extensions, enable AgentAwake under Background App Activity.",
+      zip: "Install from a ZIP",
       zip1: "Unzip it and move the app to Applications.",
-      zip2: "On the first launch macOS says it cannot check the developer, because the build is not notarized by Apple. Open System Settings, Privacy & Security, then Open Anyway.",
-      zip3: "Press Install service and allow Agent Awake in Login Items.",
-      gatekeeper: "Agent Awake cannot be opened because the developer cannot be verified.",
-      gatekeeperBtn: "Open Anyway",
+      zip2: "On the first launch, macOS may ask you to approve the app. Open System Settings → Privacy & Security and click Open Anyway.",
       req: "macOS 14 or newer, Apple silicon (M1 and later)."
     },
     faq: {
@@ -225,14 +218,14 @@ window.AGENT_AWAKE_I18N = {
       networkQ: "What does Agent Awake send to the internet?",
       networkA: "Only update checks: a signed manifest and the build from GitHub. It never sends your files, your code or what the agent is doing.",
       freeQ: "Is it really free?",
-      freeA: "Yes. MIT, no account, no license key, no paid tier. Support is optional and goes straight to the person who builds it."
+      freeA: "Yes. MIT, no account, no license key, no paid tier."
     },
     support: {
       title: "Keep it free.",
-      lead: "There is no paid tier and no license key. If Agent Awake saved you a night, you can support it on Boosty. A star on GitHub helps just as much.",
-      boosty: "Support on Boosty",
+      lead: "A star on GitHub helps other people find Agent Awake.",
+      boosty: "Support the project",
       star: "Star on GitHub",
-      note: "One-time or monthly. Russian cards and SBP work."
+      note: "Donations are unavailable for now."
     },
     footer: {
       tag: "Open source, MIT",
@@ -439,23 +432,16 @@ window.AGENT_AWAKE_I18N = {
     },
     install: {
       title: "Установка одной командой",
-      intro: "Установщик проверит сборку и откроет Agent Awake. Дальше приложение покажет, как разрешить службу в macOS и настроить агента.",
-      tabsLabel: "Способ установки",
-      term: "Терминал",
-      brew: "Homebrew",
-      zip: ".zip",
-      term1: "Открой Терминал и вставь команду. Скрипт скачает приложение, сверит контрольную сумму и подпись и положит его в «Программы». Пароль не спросит.",
-      term2: "Agent Awake откроется сам. Нажми «Установить службу».",
-      term3: "Включи Agent Awake в Системных настройках: Основные → Объекты входа → «Разрешить в фоновом режиме». Приложение само откроет этот экран.",
+      term: "Терминал (рекомендуем)",
+      term1: "Скрипт проверит загрузку, установит приложение и откроет его.",
       termScript: "Посмотреть, что делает скрипт",
-      brew1: "Если Homebrew установлен, выполни:",
-      brew2: "Homebrew проверит сборку и положит приложение в «Программы». Обновление: brew upgrade --cask agent-awake.",
-      brew3: "Нажми «Установить службу» и разреши Agent Awake в «Объектах входа».",
-      zip1: "Распакуй и перенеси приложение в «Программы».",
-      zip2: "При первом запуске macOS скажет, что не может проверить разработчика: приложение пока не заверено Apple. Открой Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть».",
-      zip3: "Нажми «Установить службу» и разреши Agent Awake в «Объектах входа».",
-      gatekeeper: "Приложение «Agent Awake» заблокировано, так как его автор не является установленным разработчиком.",
-      gatekeeperBtn: "Всё равно открыть",
+      brew: "Homebrew",
+      brew1: "Установи через Homebrew и открой Agent Awake из папки «Программы».",
+      brewUpdate: "Команда для обновления через Homebrew",
+      setup: "В Agent Awake нажми «Установить службу». В Системных настройках открой «Основные» → «Объекты входа и расширения» и разреши AgentAwake работать в фоне.",
+      zip: "Установка из ZIP",
+      zip1: "Распакуй архив и перенеси приложение в «Программы».",
+      zip2: "При первом запуске macOS может запросить разрешение. Открой Системные настройки → Конфиденциальность и безопасность и нажми «Всё равно открыть».",
       req: "Нужны macOS 14 или новее и Mac на Apple silicon (M1 и новее)."
     },
     faq: {
@@ -473,14 +459,14 @@ window.AGENT_AWAKE_I18N = {
       networkQ: "Что Agent Awake отправляет в интернет?",
       networkA: "Ничего, кроме проверки обновлений: приложение скачивает подписанный манифест и сборку с GitHub. Файлы, код и то, чем занят агент, приложение не отправляет.",
       freeQ: "Это правда бесплатно?",
-      freeA: "Да. MIT, без аккаунта, без ключа и без платного тарифа. Поддержка по желанию и идёт напрямую человеку, который делает приложение."
+      freeA: "Да. MIT, без аккаунта, без ключа и без платного тарифа."
     },
     support: {
       title: "Помоги оставить бесплатным.",
-      lead: "Платного тарифа и ключа нет. Если Agent Awake спас тебе ночь, можно поддержать на Boosty. Звезда на GitHub помогает не меньше.",
-      boosty: "Поддержать на Boosty",
+      lead: "Звезда на GitHub помогает другим найти Agent Awake.",
+      boosty: "Поддержать проект",
       star: "Звезда на GitHub",
-      note: "Разово или каждый месяц. Карты РФ и СБП работают."
+      note: "Донаты пока недоступны."
     },
     footer: {
       tag: "Открытый код, MIT",
