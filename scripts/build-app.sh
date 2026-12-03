@@ -24,6 +24,7 @@ swiftc -O -swift-version 5 -target "$TARGET" -parse-as-library ${FLAGS[@]+"${FLA
 AGENT_AWAKE_BUILD="$BUILD" bash "$ROOT/scripts/build-daemon.sh" "$APP/Contents/MacOS/agent-awake-daemon"
 cp "$ROOT/daemon/io.github.mchibisov.agent-awake.daemon.plist" "$APP/Contents/Library/LaunchDaemons/"
 cp "$ROOT/scripts/collect-report.sh" "$APP/Contents/Resources/"
+cp "$ROOT/LICENSE" "$APP/Contents/Resources/"
 cp -R "$ROOT/integrations" "$APP/Contents/Resources/"
 [ -d "$ROOT/app/Resources" ] && cp -R "$ROOT/app/Resources/." "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PL
