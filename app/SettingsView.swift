@@ -33,6 +33,7 @@ enum ServiceInstallState {
 /// UI-only state. A class instead of @State, because the @State macro needs
 /// Xcode's macro plugin and the app must build with Command Line Tools alone.
 final class UIState: ObservableObject {
+    let hotspot = HotspotSettings()
     @Published var choosingTimer = false
     @Published var timerCalendarOpen = false
     @Published var timerDate = Date()
@@ -98,6 +99,7 @@ struct SettingsView: View {
             HStack {
                 Button(L10n.t("settings.restore")) {
                     s.restoreDefaults()
+                    ui.hotspot.setEnabled(false)
                     Services.setLaunchAtLogin(Defaults.launchAtLogin) { ui.login = $0 }
                 }
                 .controlSize(.small)
@@ -179,6 +181,7 @@ struct GeneralTab: View {
                     Toggle(L10n.t("settings.lowpower"), isOn: $s.lowPowerLid).labelsHidden().toggleStyle(PillToggle())
                 }
             }
+            HotspotCard(hotspot: ui.hotspot)
         }
         .onChange(of: s.language) { _, _ in s.save() }
         .onChange(of: s.notifications) { _, _ in s.save() }

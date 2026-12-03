@@ -219,5 +219,6 @@ for sig in TERM HUP; do
 done
 
 echo; echo "passed: $PASS  failed: $FAIL"
+echo; echo "iPhone hotspot:"; bash "$ROOT/tests/hotspot-test.sh" || FAIL=$((FAIL + 1))
 echo; echo "updater:"; bash "$ROOT/tests/update-test.sh" || FAIL=$((FAIL + 1))
 [ "$FAIL" = 0 ]

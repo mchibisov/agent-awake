@@ -85,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         store.start { [weak self] in self?.firstRun() }
         checkLock()
         brightnessHelper = DisplayBrightness.launch()
+        ui.hotspot.start()
         startUpdates()
     }
 
