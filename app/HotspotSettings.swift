@@ -2,6 +2,7 @@ import AppKit
 import CoreLocation
 import CoreWLAN
 import IOKit
+import OSLog
 
 /// Main-thread settings. Only the opt-in and the display name live in preferences.
 final class HotspotSettings: NSObject, ObservableObject, CLLocationManagerDelegate {
@@ -161,6 +162,7 @@ final class HotspotSettings: NSObject, ObservableObject, CLLocationManagerDelega
 }
 
 private final class HotspotWorker {
+    private let log = Logger(subsystem: "io.github.mchibisov.agent-awake", category: "hotspot")
     private struct Configuration: Equatable {
         var credential: HotspotCredential?
         var canReadWiFi = false
@@ -258,6 +260,8 @@ private final class HotspotWorker {
 
     private func connect(_ credential: HotspotCredential, config: Configuration, interface: CWInterface,
                          originalLink: HotspotSession.Link, now: TimeInterval) {
+        let source = originalLink == .disconnected ? "disconnected" : "associated"
+        log.notice("join_attempt source=\(source, privacy: .public)")
         let target = HotspotWiFi.target(credential, on: interface)
         guard readyToJoin(config, interface: interface, link: originalLink) else { return }
         let previous = session.previousNetwork(for: originalLink, now: now)
@@ -292,6 +296,7 @@ private final class HotspotWorker {
     private func report(_ activity: String?) {
         guard activity != lastActivity else { return }
         lastActivity = activity
+        if let activity { log.notice("activity=\(activity, privacy: .public)") }
         DispatchQueue.main.async { [weak self] in self?.onActivity?(activity) }
     }
 }
