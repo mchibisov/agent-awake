@@ -6,6 +6,7 @@ import SwiftUI
 struct PopoverActions {
     var setMode: (String) -> Void = { _ in }
     var installService: () -> Void = {}
+    var openLoginItems: () -> Void = {}
     var openSettings: () -> Void = {}
     var checkUpdates: () -> Void = {}
     var installUpdate: () -> Void = {}
@@ -57,7 +58,7 @@ struct PopoverView: View {
         switch h {
         case .installing(let key): return ("hourglass", .secondary, L10n.t(key))
         case .needsApproval: return ("hand.raised.fill", Theme.warning, L10n.t("pop.title.approval"))
-        case .notInstalled: return ("moon.zzz", .secondary, L10n.t("pop.title.missing"))
+        case .notInstalled: return ("exclamationmark", Theme.warning, L10n.t("pop.title.missing"))
         case .notResponding: return ("exclamationmark.triangle.fill", Theme.warning, L10n.t("pop.title.down"))
         case .error: return ("exclamationmark.octagon.fill", Theme.danger, L10n.t("pop.title.error"))
         case .paused: return ("pause.fill", .secondary, L10n.t("pop.title.paused"))
@@ -102,12 +103,12 @@ struct PopoverView: View {
                    button: L10n.t("about.install"), action: actions.installService)
         case .needsApproval:
             Banner(icon: "hand.raised", text: L10n.t(ui.upgradeHint ? "update.service.text" : "about.install.approve"),
-                   color: Theme.warning, button: L10n.t("about.open_login_items"), action: Services.openLoginItems,
+                   color: Theme.warning, button: L10n.t("about.open_login_items"), action: actions.openLoginItems,
                    secondary: (L10n.t("about.reinstall"), actions.installService))
         case .notResponding where ui.serviceInstall.needsRecovery(st) || !ui.serviceInstall.inProgress:
             Banner(icon: "wrench.and.screwdriver", text: L10n.t("about.install.recover"), color: Theme.warning,
                    button: L10n.t("about.reinstall"), action: actions.installService,
-                   secondary: (L10n.t("about.open_login_items"), Services.openLoginItems))
+                   secondary: (L10n.t("about.open_login_items"), actions.openLoginItems))
         default:
             EmptyView()
         }

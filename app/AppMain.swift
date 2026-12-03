@@ -92,6 +92,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         settings.flush()
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        closePopover()
+        if !Health.of(store, ui).reachable { ui.tab = 3 }
+        openSettings()
+        return false
+    }
+
     /// After the first background read, so the service state is known.
     private func firstRun() {
         guard !UserDefaults.standard.bool(forKey: "didFirstRun") else { return }
@@ -197,6 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         PopoverActions(
             setMode: { [weak self] in self?.writeMode($0) },
             installService: { [weak self] in self?.closePopover(); self?.installService() },
+            openLoginItems: { [weak self] in self?.openLoginItems() },
             openSettings: { [weak self] in self?.openSettings(); self?.closePopover() },
             checkUpdates: { [weak self] in self?.closePopover(); self?.checkForUpdates(manual: true) },
             installUpdate: { [weak self] in self?.closePopover(); self?.installUpdate() },
@@ -222,6 +230,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func closePopover() { if popover.isShown { popover.performClose(nil) } }
+
+    private func openLoginItems() {
+        closePopover()
+        Services.openLoginItems()
+    }
 
     /// .applicationDefined: we close it ourselves. A click in another app closes it
     /// (except on our own icon, whose action toggles it); Esc closes it; a click in
@@ -284,7 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             if let started = started {
                 self.serviceStartDeadline = Date().addingTimeInterval(self.serviceStartTimeout)
                 self.ui.serviceInstall = .waiting(since: started)
-                if Services.daemon.status == .requiresApproval { Services.openLoginItems() }
+                if Services.daemon.status == .requiresApproval { self.openLoginItems() }
             } else if let previous = previous {
                 self.ui.serviceInstall = .timedOut(since: previous)
             } else {

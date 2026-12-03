@@ -436,21 +436,21 @@ struct AboutTab: View {
 
             if ui.upgradeHint {
                 Banner(icon: "arrow.triangle.2.circlepath", text: L10n.t("update.service.text"), color: Theme.warning,
-                       button: L10n.t("about.open_login_items"), action: Services.openLoginItems)
+                       button: L10n.t("about.open_login_items"), action: actions.openLoginItems)
             } else if !ui.serviceInstall.showsWaiting && Services.serviceNeedsApproval {
                 Banner(icon: "hand.raised", text: L10n.t("about.install.approve"), color: Theme.warning,
-                       button: L10n.t("about.open_login_items"), action: Services.openLoginItems,
+                       button: L10n.t("about.open_login_items"), action: actions.openLoginItems,
                        secondary: (L10n.t("about.reinstall"), actions.installService))
             } else if ui.serviceInstall.needsRecovery(st) {
                 Banner(icon: "wrench.and.screwdriver", text: L10n.t("about.install.recover"), color: Theme.warning,
                        button: L10n.t("about.reinstall"), action: actions.installService,
-                       secondary: (L10n.t("about.open_login_items"), Services.openLoginItems))
+                       secondary: (L10n.t("about.open_login_items"), actions.openLoginItems))
             }
 
             Card {
                 Row(title: L10n.t("about.service"), status: serviceState(st)) {
                     if Services.serviceNeedsApproval && !ui.serviceInstall.showsWaiting {
-                        Button(L10n.t("about.open_login_items")) { Services.openLoginItems() }.controlSize(.small)
+                        Button(L10n.t("about.open_login_items"), action: actions.openLoginItems).controlSize(.small)
                     } else if ui.serviceInstall.inProgress {
                         ProgressView().controlSize(.small)
                     } else {

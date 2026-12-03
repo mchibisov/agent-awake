@@ -195,7 +195,7 @@ enum Mode {
 
 /// Menu bar icon: a main glyph for "can the Mac sleep" and an optional small badge.
 enum MenuBarIcon: String, CaseIterable {
-    case working, manual, timer, sleep, external, paused, waiting, warning, missing
+    case working, manual, timer, sleep, external, paused, waiting, warning
 
     var symbol: String {
         switch self {
@@ -204,7 +204,8 @@ enum MenuBarIcon: String, CaseIterable {
         case .external: return "sun.max"
         case .sleep: return "moon.zzz.fill"
         case .paused: return "pause.circle"
-        case .waiting, .warning, .missing: return "moon.zzz"
+        case .waiting: return "hourglass"
+        case .warning: return "exclamationmark"
         }
     }
 
@@ -212,8 +213,6 @@ enum MenuBarIcon: String, CaseIterable {
         switch self {
         case .manual: return "infinity"
         case .timer: return "timer"
-        case .waiting: return "hourglass"
-        case .warning: return "exclamationmark"
         default: return nil
         }
     }

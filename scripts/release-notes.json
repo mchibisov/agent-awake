@@ -1,4 +1,4 @@
 {
-  "ru": "Agent Awake 2.0.1: исправлена потеря настроек безопасности при быстром выходе, режим не применяется при ошибке записи.",
-  "en": "Agent Awake 2.0.1: fixes safety settings being lost on a quick quit, and a mode is no longer applied when saving it fails."
+  "ru": "Таймер ручного режима с возвратом в прежний режим, настройки экрана и чашка кофе при работе агента. Восклицательный знак сообщает, что служба недоступна. Кнопка «Открыть объекты входа» выводит системные настройки на передний план.",
+  "en": "Stay-awake timers restore the previous mode, new settings control the display, and a coffee cup shows when an agent is working. An exclamation mark flags an unavailable service. Open Login Items brings System Settings to the foreground."
 }

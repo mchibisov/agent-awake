@@ -158,8 +158,7 @@ enum Health: Equatable {
     var icon: MenuBarIcon {
         switch self {
         case .installing: return .waiting
-        case .notInstalled: return .missing
-        case .needsApproval, .notResponding, .error: return .warning
+        case .notInstalled, .needsApproval, .notResponding, .error: return .warning
         case .paused: return .paused
         case .awakeAgent: return .working
         case .awakeManual(let timed): return timed ? .timer : .manual
