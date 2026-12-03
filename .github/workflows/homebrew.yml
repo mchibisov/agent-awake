@@ -1,0 +1,80 @@
+name: Update Homebrew tap
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-homebrew-tap
+
+jobs:
+  update:
+    if: github.repository == 'mchibisov/agent-awake' && (github.event_name == 'workflow_dispatch' || !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the latest stable release archive
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          version=${tag#v}
+          archive="AgentAwake-$version.zip"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$archive" --pattern "$archive.sha256"
+          expected=$(awk 'NR == 1 { print $1 }' "$archive.sha256")
+          actual=$(sha256sum "$archive" | cut -d ' ' -f1)
+          if [[ "$expected" != "$actual" ]]; then
+            echo "SHA-256 mismatch for $archive" >&2
+            exit 1
+          fi
+          printf 'version=%s\nsha256=%s\n' "$version" "$actual" >> "$GITHUB_OUTPUT"
+
+      - name: Update cask version and checksum
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          RELEASE_SHA256: ${{ steps.release.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?Set HOMEBREW_TAP_TOKEN with Contents write access to mchibisov/homebrew-tap}"
+          path=repos/mchibisov/homebrew-tap/contents/Casks/agent-awake.rb
+          gh api "$path?ref=main" > cask.json
+          python3 - <<'PY' || exit 1
+          import base64
+          import json
+          import os
+          import re
+
+          with open("cask.json") as f:
+              current = json.load(f)
+          cask = base64.b64decode(current["content"]).decode()
+          version = os.environ["RELEASE_VERSION"]
+          checksum = os.environ["RELEASE_SHA256"]
+          version_line = r'^  version "([0-9]+\.[0-9]+\.[0-9]+)"$'
+          sha_line = r'^  sha256 "[0-9a-f]{64}"$'
+          versions = re.findall(version_line, cask, re.M)
+          if len(versions) != 1 or len(re.findall(sha_line, cask, re.M)) != 1:
+              raise SystemExit("Unexpected version or checksum in the Agent Awake cask")
+          if tuple(map(int, versions[0].split("."))) > tuple(map(int, version.split("."))):
+              raise SystemExit("Refusing to replace a newer cask")
+          updated = re.sub(version_line, f'  version "{version}"', cask, flags=re.M)
+          updated = re.sub(sha_line, f'  sha256 "{checksum}"', updated, flags=re.M)
+          if cask != updated:
+              with open("update.json", "w") as f:
+                  json.dump({
+                      "message": f"Update Agent Awake to {version}",
+                      "branch": "main",
+                      "sha": current["sha"],
+                      "content": base64.b64encode(updated.encode()).decode(),
+                  }, f)
+          PY
+          if [[ -f update.json ]]; then
+            gh api --method PUT "$path" --input update.json >/dev/null
+          fi
