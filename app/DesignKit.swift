@@ -91,6 +91,7 @@ struct Row<Control: View>: View {
 
 /// A row that opens something (link, window): title, optional icon, chevron.
 struct LinkRow: View {
+    @Environment(\.isEnabled) private var isEnabled
     let icon: String
     let title: String
     var hint: String? = nil
@@ -109,9 +110,11 @@ struct LinkRow: View {
                         if let hint = hint { Text(hint).font(.system(size: 11)).foregroundStyle(.secondary) }
                     }
                     Spacer(minLength: 8)
-                    Image(systemName: external ? "arrow.up.right" : "chevron.right")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
+                    if isEnabled {
+                        Image(systemName: external ? "arrow.up.right" : "chevron.right")
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .contentShape(Rectangle())

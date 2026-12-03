@@ -205,7 +205,7 @@ enum MenuBarIcon: String, CaseIterable {
         case .sleep: return "moon.zzz.fill"
         case .paused: return "pause.circle"
         case .waiting: return "hourglass"
-        case .warning: return "exclamationmark"
+        case .warning: return "exclamationmark.triangle"
         }
     }
 
@@ -319,9 +319,8 @@ enum L10n {
     static func f(_ key: String, _ args: CVarArg...) -> String { String(format: t(key), arguments: args) }
 }
 
-/// Public links. `support` is a placeholder until the donation platform is picked (S3).
+/// Public project links.
 enum Links {
     static let repo = URL(string: "https://github.com/mchibisov/agent-awake")!
     static let newIssue = "https://github.com/mchibisov/agent-awake/issues/new"
-    static let support = URL(string: "https://github.com/mchibisov/agent-awake#support")!
 }

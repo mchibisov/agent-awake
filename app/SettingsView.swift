@@ -34,8 +34,9 @@ enum ServiceInstallState {
 /// Xcode's macro plugin and the app must build with Command Line Tools alone.
 final class UIState: ObservableObject {
     @Published var choosingTimer = false
+    @Published var timerCalendarOpen = false
     @Published var timerDate = Date()
-    var timerMinimum = Date()
+    @Published var showStarOffer = false
     @Published var tab = 0
     /// Read off the main thread when the window opens.
     @Published var login = Screenshots.active
@@ -488,9 +489,8 @@ struct AboutTab: View {
                 LinkRow(icon: "star", title: L10n.t("link.star"), hint: L10n.t("link.star.hint"), external: true) {
                     actions.open(Links.repo)
                 }
-                LinkRow(icon: "heart", title: L10n.t("link.support"), hint: L10n.t("link.support.hint"), external: true) {
-                    actions.open(Links.support)
-                }
+                LinkRow(icon: "heart", title: L10n.t("link.support"), hint: L10n.t("link.support.hint")) {}
+                    .disabled(true)
                 LinkRow(icon: "ladybug", title: L10n.t("menu.report"), hint: L10n.t("report.hint"), action: actions.report)
                 LinkRow(icon: "doc.text", title: L10n.t("menu.log"), action: actions.openLog)
                 LinkRow(icon: "menubar.rectangle", title: L10n.t("about.menu_icons"), last: true) { ui.showMenuBarIcons.toggle() }

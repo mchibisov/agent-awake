@@ -27,6 +27,11 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 12) {
             header(health)
             banners(health)
+            if ui.showStarOffer {
+                Banner(icon: "star", text: L10n.t("link.star.hint"), color: Theme.amber,
+                       button: L10n.t("link.star"), action: { actions.open(Links.repo) },
+                       secondary: (L10n.t("common.later"), { ui.showStarOffer = false }))
+            }
             modeCard(health)
             if health.reachable { nowCard }
             footer
@@ -58,7 +63,7 @@ struct PopoverView: View {
         switch h {
         case .installing(let key): return ("hourglass", .secondary, L10n.t(key))
         case .needsApproval: return ("hand.raised.fill", Theme.warning, L10n.t("pop.title.approval"))
-        case .notInstalled: return ("exclamationmark", Theme.warning, L10n.t("pop.title.missing"))
+        case .notInstalled: return (MenuBarIcon.warning.symbol, Theme.warning, L10n.t("pop.title.missing"))
         case .notResponding: return ("exclamationmark.triangle.fill", Theme.warning, L10n.t("pop.title.down"))
         case .error: return ("exclamationmark.octagon.fill", Theme.danger, L10n.t("pop.title.error"))
         case .paused: return ("pause.fill", .secondary, L10n.t("pop.title.paused"))
@@ -142,7 +147,7 @@ struct PopoverView: View {
                               .init(tag: "on", title: L10n.t("mode.on")),
                               .init(tag: "pause", title: L10n.t("mode.off"))],
                       selected: tag, label: L10n.t("pop.mode")) { t in
-                if t == "on" { selectTimer("forever") } else { actions.setMode(t) }
+                if t == "on" { selectTimer("forever") } else { closeTimerEditor(); actions.setMode(t) }
             }
             HStack(spacing: 4) {
                 ForEach([15, 30, 60, 120, 240, 480], id: \.self) { minutes in
@@ -152,36 +157,80 @@ struct PopoverView: View {
                 timerButton("forever", label: "∞")
                 timerButton("custom", label: L10n.t("timer.custom"))
             }
-            if ui.choosingTimer {
-                HStack {
-                    DatePicker(L10n.t("timer.custom"), selection: $ui.timerDate,
-                               in: ui.timerMinimum..., displayedComponents: [.date, .hourAndMinute])
-                        .labelsHidden()
-                    Button(L10n.t("timer.start")) {
-                        selectTimer("custom", deadline: Int(ui.timerDate.timeIntervalSince1970))
-                    }
-                    .disabled(ui.timerDate <= Date())
-                }
-            }
+            if ui.choosingTimer { customTimerEditor }
             Text(modeHelp(mode, reachable: h.reachable)).font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var customTimerEditor: some View {
+        let calendar = Calendar.current
+        let day = Binding<Date>(get: { ui.timerDate }, set: { date in
+            let time = calendar.dateComponents([.hour, .minute], from: ui.timerDate)
+            if let hour = time.hour, let minute = time.minute,
+               let combined = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: date) {
+                ui.timerDate = combined
+            }
+        })
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                DatePicker(L10n.t("timer.date"), selection: day,
+                           in: calendar.startOfDay(for: Date())..., displayedComponents: .date)
+                    .labelsHidden()
+                    .fixedSize()
+                Button { ui.timerCalendarOpen.toggle() } label: {
+                    Image(systemName: "calendar")
+                }
+                .accessibilityLabel(L10n.t("timer.calendar"))
+                Spacer(minLength: 4)
+                DatePicker(L10n.t("timer.time"), selection: $ui.timerDate, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .fixedSize()
+            }
+            if ui.timerCalendarOpen {
+                DatePicker(L10n.t("timer.date"), selection: day,
+                           in: calendar.startOfDay(for: Date())..., displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
+            }
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let valid = ui.timerDate > context.date
+                HStack {
+                    if !valid {
+                        Text(L10n.t("timer.future")).font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Button(L10n.t("common.cancel"), action: closeTimerEditor)
+                    Button(L10n.t("timer.start")) {
+                        guard ui.timerDate > Date() else { return }
+                        selectTimer("custom", deadline: Int(ui.timerDate.timeIntervalSince1970))
+                    }
+                    .buttonStyle(.borderedProminent).disabled(!valid)
+                }
+            }
+        }
+        .controlSize(.small)
+        .environment(\.locale, Locale(identifier: L10n.effective))
     }
 
     private func timerButton(_ preset: String, label: String) -> some View {
         let active = AwakeTimer(store.effectiveMode)?.preset == preset
         return Button {
             if preset == "custom" && !active {
-                ui.timerMinimum = Date()
-                ui.timerDate = ui.timerMinimum.addingTimeInterval(3600)
-                ui.choosingTimer.toggle()
+                if ui.choosingTimer { closeTimerEditor() }
+                else {
+                    let nextHour = Date().addingTimeInterval(3600)
+                    ui.timerDate = Calendar.current.dateInterval(of: .minute, for: nextHour)?.start ?? nextHour
+                    ui.choosingTimer = true
+                }
             } else {
                 selectTimer(preset)
             }
         } label: {
             Text(label).font(.system(size: 11, weight: .medium))
                 .fixedSize().padding(.horizontal, 5).padding(.vertical, 5)
-                .background(active ? Theme.amber.opacity(0.24) : Color.secondary.opacity(0.10), in: Capsule())
+                .background((active || (preset == "custom" && ui.choosingTimer)) ? Theme.amber.opacity(0.24) : Color.secondary.opacity(0.10), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(preset == "forever" ? L10n.t("mode.on") : label)
@@ -189,7 +238,7 @@ struct PopoverView: View {
     }
 
     private func selectTimer(_ preset: String, deadline: Int? = nil) {
-        ui.choosingTimer = false
+        closeTimerEditor()
         let effective = store.effectiveMode
         let current = AwakeTimer(effective)
         let fallback = current?.fallback ?? effective
@@ -199,6 +248,11 @@ struct PopoverView: View {
         }
         let end = deadline ?? (preset == "forever" ? 0 : Int(Date().timeIntervalSince1970) + (Int(preset) ?? 0) * 60)
         actions.setMode("force:\(end):\(fallback):\(preset)")
+    }
+
+    private func closeTimerEditor() {
+        ui.choosingTimer = false
+        ui.timerCalendarOpen = false
     }
 
     private func modeHelp(_ m: String, reachable: Bool) -> String {
@@ -276,7 +330,7 @@ struct PopoverView: View {
                 Button(L10n.t("menu.log"), action: actions.openLog)
                 Divider()
                 Button(L10n.t("link.star")) { actions.open(Links.repo) }
-                Button(L10n.t("link.support")) { actions.open(Links.support) }
+                Button(L10n.t("link.support")) {}.disabled(true)
             } label: {
                 Image(systemName: "ellipsis.circle")
             }

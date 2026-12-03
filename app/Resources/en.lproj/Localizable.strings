@@ -222,7 +222,7 @@
 "link.star" = "Star on GitHub";
 "link.star.hint" = "Free and open source. A star helps others find it.";
 "link.support" = "Support the project";
-"link.support.hint" = "A small donation, no strings attached.";
+"link.support.hint" = "Coming later.";
 "report.title" = "Report a problem";
 "report.hint" = "Review the report, then open a GitHub issue";
 "report.explain" = "This is everything the report contains: versions, settings, the service log and recent sleep events. Your user name and home folder are removed. Nothing is sent until you open the issue; the full text is copied to the clipboard so you can paste it there.";
@@ -248,3 +248,9 @@
 "settings.dim_lid.hint" = "Applies while lid protection and Keep display on are active.";
 "settings.display_ac" = "Keep display on while plugged in";
 "settings.display_ac.hint" = "Leaving a static image on for long periods can cause burn-in.";
+
+"timer.date" = "Date";
+"timer.time" = "Time";
+"timer.future" = "Choose a time in the future.";
+
+"timer.calendar" = "Calendar";

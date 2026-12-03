@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var didRetryServiceStart = false
     // The daemon publishes status on launch and every 10 seconds thereafter.
     private let serviceStartTimeout: TimeInterval = 18
+    private let pendingStarOfferKey = "firstInstallStarOfferPending"
     /// nil = unknown; checked at launch and whenever the settings window opens.
     var lockImmediate: Bool?
     private var globalMonitor: Any?
@@ -103,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func firstRun() {
         guard !UserDefaults.standard.bool(forKey: "didFirstRun") else { return }
         UserDefaults.standard.set(true, forKey: "didFirstRun")
+        if !Services.serviceInstalled { UserDefaults.standard.set(true, forKey: pendingStarOfferKey) }
         if Defaults.launchAtLogin { Services.setLaunchAtLogin(true) { [weak self] in self?.ui.login = $0 } }
         if !Services.serviceInstalled && !Services.serviceNeedsApproval {
             DispatchQueue.main.async { self.offerServiceInstall() }
@@ -217,6 +219,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     @objc func togglePopover() {
         if popover.isShown { closePopover(); return }
         guard let b = item.button else { return }
+        if UserDefaults.standard.bool(forKey: pendingStarOfferKey),
+           Services.serviceInstalled, !store.stale, Services.serviceMatches(store.status) {
+            UserDefaults.standard.removeObject(forKey: pendingStarOfferKey)
+            ui.showStarOffer = true
+        }
         // A fresh SwiftUI tree on every open: a reused hosting controller kept a stale
         // size and anchor. It is released again in popoverDidClose.
         let host = NSHostingController(rootView: PopoverView(store: store, ui: ui, s: settings, actions: popoverActions))
@@ -266,6 +273,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     func popoverDidClose(_ notification: Notification) {
         removeMonitors()
         ui.choosingTimer = false
+        ui.timerCalendarOpen = false
+        ui.showStarOffer = false
         popover.contentViewController = nil
         store.setFast("popover", false)
         // Opening activated us; with no window of ours left, give focus back to the app

@@ -1,4 +1,4 @@
 {
-  "ru": "Таймер ручного режима с возвратом в прежний режим, настройки экрана и чашка кофе при работе агента. Восклицательный знак сообщает, что служба недоступна. Кнопка «Открыть объекты входа» выводит системные настройки на передний план.",
-  "en": "Stay-awake timers restore the previous mode, new settings control the display, and a coffee cup shows when an agent is working. An exclamation mark flags an unavailable service. Open Login Items brings System Settings to the foreground."
+  "ru": "Таймер ручного режима с календарём и возвратом в прежний режим. Новые настройки экрана и чашка кофе при работе агента. Треугольник предупреждает о недоступной службе. Кнопка «Открыть объекты входа» выводит системные настройки на передний план.",
+  "en": "Stay-awake timers now include a calendar and restore the previous mode. New settings control the display, and a coffee cup shows when an agent is working. A warning triangle flags an unavailable service. Open Login Items brings System Settings to the foreground."
 }
