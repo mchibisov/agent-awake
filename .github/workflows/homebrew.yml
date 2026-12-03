@@ -38,23 +38,29 @@ jobs:
 
       - name: Update cask version and checksum
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
           RELEASE_SHA256: ${{ steps.release.outputs.sha256 }}
         run: |
           set -euo pipefail
-          : "${GH_TOKEN:?Set HOMEBREW_TAP_TOKEN with Contents write access to mchibisov/homebrew-tap}"
-          path=repos/mchibisov/homebrew-tap/contents/Casks/agent-awake.rb
-          gh api "$path?ref=main" > cask.json
+          : "${TAP_DEPLOY_KEY:?Set HOMEBREW_TAP_DEPLOY_KEY for mchibisov/homebrew-tap}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$TAP_DEPLOY_KEY" > "$ssh_dir/key"
+          unset TAP_DEPLOY_KEY
+          gh api meta --jq '.ssh_keys[] | select(startswith("ssh-ed25519 ")) | "github.com " + .' > "$ssh_dir/known_hosts"
+          test -s "$ssh_dir/known_hosts" || exit 1
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts"
+          git clone --quiet --branch main --single-branch git@github.com:mchibisov/homebrew-tap.git tap
           python3 - <<'PY' || exit 1
-          import base64
-          import json
           import os
           import re
+          from pathlib import Path
 
-          with open("cask.json") as f:
-              current = json.load(f)
-          cask = base64.b64decode(current["content"]).decode()
+          path = Path("tap/Casks/agent-awake.rb")
+          cask = path.read_text()
           version = os.environ["RELEASE_VERSION"]
           checksum = os.environ["RELEASE_SHA256"]
           version_line = r'^  version "([0-9]+\.[0-9]+\.[0-9]+)"$'
@@ -67,14 +73,11 @@ jobs:
           updated = re.sub(version_line, f'  version "{version}"', cask, flags=re.M)
           updated = re.sub(sha_line, f'  sha256 "{checksum}"', updated, flags=re.M)
           if cask != updated:
-              with open("update.json", "w") as f:
-                  json.dump({
-                      "message": f"Update Agent Awake to {version}",
-                      "branch": "main",
-                      "sha": current["sha"],
-                      "content": base64.b64encode(updated.encode()).decode(),
-                  }, f)
+              path.write_text(updated)
           PY
-          if [[ -f update.json ]]; then
-            gh api --method PUT "$path" --input update.json >/dev/null
+          if ! git -C tap diff --quiet -- Casks/agent-awake.rb; then
+            git -C tap -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore: update Agent Awake to $RELEASE_VERSION" -- Casks/agent-awake.rb
+            git -C tap push origin HEAD:main
           fi
