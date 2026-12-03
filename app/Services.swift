@@ -62,7 +62,20 @@ enum Services {
         }
     }
 
-    static func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
+    static func openLoginItems() {
+        let workspace = NSWorkspace.shared
+        let pane = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!
+        guard let settings = workspace.urlForApplication(withBundleIdentifier: "com.apple.systempreferences") else {
+            SMAppService.openSystemSettingsLoginItems()
+            return
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        workspace.open([pane], withApplicationAt: settings, configuration: configuration) { _, error in
+            guard error != nil else { return }
+            DispatchQueue.main.async { SMAppService.openSystemSettingsLoginItems() }
+        }
+    }
 
     /// Sends the user's settings and mode to the service (it keeps its own validated copy).
     static func syncService() {

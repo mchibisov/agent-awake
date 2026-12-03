@@ -50,7 +50,7 @@
 "about.service.starting" = "Starting service…";
 "about.service.retrying" = "Retrying registration…";
 "about.service.timeout" = "service did not start";
-"about.install.recover" = "Reinstall the service from Agent Awake. If macOS asks for approval, turn on Agent Awake in Login Items under “Allow in the Background.”";
+"about.install.recover" = "Reinstall the service here. If macOS asks for approval, open System Settings → General → Login Items & Extensions and turn on Agent Awake under App Background Activity.";
 "about.update" = "Check for updates";
 "about.uninstall" = "Uninstall completely";
 "about.uninstall.hint" = "Removes the service, the app, the OpenCode and Kilo plugins and restores normal sleep.";
@@ -144,7 +144,7 @@
 "thermal.unknown" = "temperature unknown";
 "unit.hours.short" = "h";
 "error.not_in_applications" = "Move Agent Awake to the Applications folder first, then open it from there.";
-"about.install.approve" = "Turn on Agent Awake under “Allow in the Background” if it’s off. If it’s already on, reinstall the service here.";
+"about.install.approve" = "In System Settings, choose General → Login Items & Extensions, then turn on Agent Awake under App Background Activity. If it’s already on and the service is still waiting, reinstall it here.";
 "about.service.approval" = "waiting for approval";
 "about.open_login_items" = "Open Login Items…";
 "status.needs_approval" = "Allow the service in Login Items";
@@ -163,7 +163,7 @@
 "update.busy.title" = "Install Agent Awake %@ now?";
 "update.busy.text" = "An agent is working and Agent Awake is keeping your Mac awake. Installing restarts the service and stops that protection for a moment. You can install when the agent finishes.";
 "update.busy.wait" = "When the Agent Finishes";
-"update.service.text" = "macOS asks to allow the service again after every update of this app. In System Settings → General → Login Items, under “Allow in the Background,” turn Agent Awake on. Protection resumes as soon as you do.";
+"update.service.text" = "After an update, macOS may ask for approval again. In System Settings → General → Login Items & Extensions, turn on Agent Awake under App Background Activity.";
 "update.error.network" = "Could not reach GitHub. Check the connection and try again.";
 "update.error.signature" = "The update signature is not valid. Nothing was installed.";
 "update.error.manifest" = "The update description is damaged. Nothing was installed.";
