@@ -12,6 +12,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-111?style=flat-square&logo=apple" alt="macOS 14+">
   <img src="https://img.shields.io/badge/chip-Apple%20silicon-111?style=flat-square" alt="Apple silicon">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
@@ -19,7 +20,8 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="640" alt="Демо: крышка закрывается, агент продолжает работать">
+  <img src="assets/demo.webp" width="440" alt="Демо: крышка закрывается, агент продолжает работать">
+  <br><a href="https://agent-awake.vercel.app/?lang=ru">Открыть интерактивное демо</a>
 </p>
 
 <p align="center">
@@ -41,13 +43,23 @@
 
 ## Установка
 
-**Одной командой** (без sudo; скрипт сверит контрольную сумму и подпись):
+**Терминал (рекомендуем).** Скрипт сверит контрольную сумму и подпись.
 
 ```bash
 curl -fsSL https://agent-awake.vercel.app/install.sh | bash
 ```
 
-**Или скачай** `AgentAwake.zip` в [Releases](https://github.com/mchibisov/agent-awake/releases/latest), перенеси приложение в «Программы» и открой. Оно не заверено Apple, поэтому в первый раз: Системные настройки → Конфиденциальность и безопасность → **Всё равно открыть**. Затем нажми **Установить службу…** и разреши Agent Awake в Системных настройках → Основные → Объекты входа (приложение откроет этот экран). После каждого обновления приложения macOS попросит разрешение снова.
+**Homebrew**
+
+```bash
+brew install --cask mchibisov/tap/agent-awake
+```
+
+Открой Agent Awake из папки «Программы». Команда для обновления: `brew upgrade --cask agent-awake`.
+
+**Или скачай** `AgentAwake.zip` в [Releases](https://github.com/mchibisov/agent-awake/releases/latest), перенеси приложение в «Программы» и открой. Оно не заверено Apple, поэтому в первый раз: Системные настройки → Конфиденциальность и безопасность → **Всё равно открыть**.
+
+После установки открой Agent Awake и нажми **Установить службу…**. В Системных настройках → Основные → **Объекты входа и расширения** разреши **AgentAwake** работать в фоне. После обновления macOS может снова запросить разрешение.
 
 **Или собери из исходников** (нужно только `xcode-select --install`):
 
@@ -70,6 +82,7 @@ git clone https://github.com/mchibisov/agent-awake.git && cd agent-awake && bash
 
 - ☕ агент работает: сон выключен, крышку можно закрыть
 - 🌙 ничего не работает: обычный сон
+- ❗ служба требует внимания: открой Agent Awake, чтобы увидеть дальнейшие действия
 - ☀️ / ⏸ ручное «не спать» или пауза из меню
 
 В меню можно включить ручной режим на заданный срок или до выбранной даты и времени. Когда таймер заканчивается, Agent Awake возвращается к предыдущему режиму. В настройках можно удерживать экран включённым при питании от сети и затемнять встроенный экран при закрытой крышке, пока действует защита и включено «Не гасить экран».

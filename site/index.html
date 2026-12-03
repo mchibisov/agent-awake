@@ -104,7 +104,7 @@
     <div class="appcard" role="status" aria-live="polite" aria-label="Agent Awake menu bar status" data-i18n-attr="aria-label:hero.appAria">
       <div class="appcard__head">
         <span class="appcard__icon is-awake" data-app-icon aria-hidden="true">
-          <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ic ic--cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm12 1h2a2 2 0 0 1 0 4h-2M3 20h16M8 5V3m4 2V3"/></svg>
           <svg class="ic ic--moon" viewBox="0 0 24 24"><path d="M19.2 14.6A7.8 7.8 0 0 1 9.4 4.8a7.8 7.8 0 1 0 9.8 9.8Z" fill="currentColor"/></svg>
         </span>
         <span class="appcard__titles">
@@ -262,6 +262,7 @@
   <div class="desk" data-desk data-mode="auto" data-inview>
     <div class="desk__bar">
       <span class="desk__icon" data-desk-icon aria-hidden="true">
+        <svg class="ic ic--cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm12 1h2a2 2 0 0 1 0 4h-2M3 20h16M8 5V3m4 2V3"/></svg>
         <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         <svg class="ic ic--moon" viewBox="0 0 24 24"><path d="M19.2 14.6A7.8 7.8 0 0 1 9.4 4.8a7.8 7.8 0 1 0 9.8 9.8Z" fill="currentColor"/></svg>
       </span>
@@ -271,6 +272,7 @@
     <div class="pop" data-pop data-mode="auto" role="group" aria-label="Agent Awake menu" data-i18n-attr="aria-label:menu.group">
       <div class="pop__head">
         <span class="pop__icon is-awake" data-pop-icon aria-hidden="true">
+          <svg class="ic ic--cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm12 1h2a2 2 0 0 1 0 4h-2M3 20h16M8 5V3m4 2V3"/></svg>
           <svg class="ic ic--sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <svg class="ic ic--moon" viewBox="0 0 24 24"><path d="M19.2 14.6A7.8 7.8 0 0 1 9.4 4.8a7.8 7.8 0 1 0 9.8 9.8Z" fill="currentColor"/></svg>
         </span>
@@ -330,52 +332,32 @@ pmset -a disablesleep 1
 
 <section class="install" id="install" aria-labelledby="install-title">
   <h2 id="install-title" data-reveal data-i18n="install.title">Install in one command</h2>
-  <p class="install__intro" data-reveal data-i18n="install.intro">The installer checks the build and opens Agent Awake. The app then walks you through the service approval and agent setup.</p>
-  <div class="tabs" data-reveal data-tabs>
-    <div class="tabs__list" role="tablist" aria-label="Install method" data-i18n-attr="aria-label:install.tabsLabel">
-      <button role="tab" id="tab-term" aria-controls="pane-term" aria-selected="true" data-i18n="install.term">Terminal</button>
-      <button role="tab" id="tab-brew" aria-controls="pane-brew" aria-selected="false" tabindex="-1" data-i18n="install.brew">Homebrew</button>
-      <button role="tab" id="tab-zip" aria-controls="pane-zip" aria-selected="false" tabindex="-1" data-i18n="install.zip">.zip</button>
+  <div class="install__methods">
+    <div class="install__method">
+      <h3 data-i18n="install.term">Terminal (recommended)</h3>
+      <p data-i18n="install.term1">The script verifies the download, installs the app and opens it.</p>
+      <div class="cmd cmd--sm">
+        <code class="cmd__text"><span class="cmd__prompt" aria-hidden="true">$</span> curl -fsSL https://agent-awake.vercel.app/install.sh | bash</code>
+        <button class="cmd__copy" type="button" data-copy="curl -fsSL https://agent-awake.vercel.app/install.sh | bash"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label data-i18n="ui.copy">Copy</span></button>
+      </div>
+      <a class="link-quiet" href="/install.sh" data-i18n="install.termScript">See what the script does</a>
     </div>
-    <div class="tabs__pane" role="tabpanel" id="pane-term" aria-labelledby="tab-term">
-      <ol class="istep">
-        <li><p data-i18n="install.term1">Open Terminal and paste the command. The script downloads the app, checks the checksum and the signature, and puts it in Applications. It asks for no password.</p>
-          <div class="cmd cmd--sm">
-            <code class="cmd__text"><span class="cmd__prompt" aria-hidden="true">$</span> curl -fsSL https://agent-awake.vercel.app/install.sh | bash</code>
-            <button class="cmd__copy" type="button" data-copy="curl -fsSL https://agent-awake.vercel.app/install.sh | bash"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label data-i18n="ui.copy">Copy</span></button>
-          </div>
-          <a class="link-quiet" href="/install.sh" data-i18n="install.termScript">See what the script does</a>
-        </li>
-        <li><p data-i18n="install.term2">Agent Awake opens by itself. Press Install service.</p></li>
-        <li><p data-i18n="install.term3">Turn on Agent Awake in System Settings: General, Login Items, Allow in the Background. The app opens this screen for you.</p></li>
-      </ol>
-    </div>
-    <div class="tabs__pane" role="tabpanel" id="pane-brew" aria-labelledby="tab-brew" hidden>
-      <ol class="istep">
-        <li><p data-i18n="install.brew1">With Homebrew installed, run:</p>
-          <div class="cmd cmd--sm">
-            <code class="cmd__text"><span class="cmd__prompt" aria-hidden="true">$</span> brew install --cask mchibisov/tap/agent-awake</code>
-            <button class="cmd__copy" type="button" data-copy="brew install --cask mchibisov/tap/agent-awake"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label data-i18n="ui.copy">Copy</span></button>
-          </div>
-        </li>
-        <li><p data-i18n="install.brew2">Homebrew checks the build and puts it in Applications. Updates come with brew upgrade --cask agent-awake.</p></li>
-        <li><p data-i18n="install.brew3">Press Install service, then allow Agent Awake in Login Items.</p></li>
-      </ol>
-    </div>
-    <div class="tabs__pane" role="tabpanel" id="pane-zip" aria-labelledby="tab-zip" hidden>
-      <ol class="istep">
-        <li><p><a href="https://github.com/mchibisov/agent-awake/releases/latest/download/AgentAwake.zip">AgentAwake.zip</a> <span data-i18n="install.zip1">Unzip it and move the app to Applications.</span></p></li>
-        <li><p data-i18n="install.zip2">On the first launch macOS says it cannot check the developer, because the build is not notarized by Apple. Open System Settings, Privacy &amp; Security, then Open Anyway.</p>
-          <div class="gk" aria-hidden="true">
-            <span class="gk__icon"></span>
-            <p data-i18n="install.gatekeeper">Agent Awake cannot be opened because the developer cannot be verified.</p>
-            <span class="gk__btn" data-i18n="install.gatekeeperBtn">Open Anyway</span>
-          </div>
-        </li>
-        <li><p data-i18n="install.zip3">Press Install service and allow Agent Awake in Login Items.</p></li>
-      </ol>
+    <div class="install__method">
+      <h3 data-i18n="install.brew">Homebrew</h3>
+      <p data-i18n="install.brew1">Install with Homebrew, then open Agent Awake from Applications.</p>
+      <div class="cmd cmd--sm">
+        <code class="cmd__text"><span class="cmd__prompt" aria-hidden="true">$</span> brew install --cask mchibisov/tap/agent-awake</code>
+        <button class="cmd__copy" type="button" data-copy="brew install --cask mchibisov/tap/agent-awake"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="2"/><path d="M10.5 3.2V3a.5.5 0 0 0-.5-.5H3a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h.2"/></svg><span data-copy-label data-i18n="ui.copy">Copy</span></button>
+      </div>
+      <p class="install__update"><span data-i18n="install.brewUpdate">To update with Homebrew, run</span> <code>brew upgrade --cask agent-awake</code></p>
     </div>
   </div>
+  <p class="install__setup" data-i18n="install.setup">Open Agent Awake and press Install service. In System Settings → General → Login Items & Extensions, enable AgentAwake under Background App Activity.</p>
+  <details class="install__zip">
+    <summary data-i18n="install.zip">Install from a ZIP</summary>
+    <p><a href="https://github.com/mchibisov/agent-awake/releases/latest/download/AgentAwake.zip">AgentAwake.zip</a> <span data-i18n="install.zip1">Unzip it and move the app to Applications.</span></p>
+    <p data-i18n="install.zip2">On the first launch, macOS may ask you to approve the app. Open System Settings → Privacy &amp; Security and click Open Anyway.</p>
+  </details>
   <p class="install__req" data-reveal data-i18n="install.req">macOS 14 or newer, Apple silicon (M1 and later).</p>
 </section>
 
