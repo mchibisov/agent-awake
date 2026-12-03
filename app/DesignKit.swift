@@ -223,11 +223,11 @@ struct PillSwitch: View {
     var body: some View {
         Button { configuration.isOn.toggle() } label: {
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                Capsule().fill(configuration.isOn ? Color.accentColor : Color.primary.opacity(0.16))
-                Circle().fill(.white).shadow(color: .black.opacity(0.25), radius: 1, y: 0.5).padding(2)
+                Capsule().fill(enabled && configuration.isOn ? Color.accentColor : Color.primary.opacity(enabled ? 0.16 : 0.12))
+                Circle().fill(.white.opacity(enabled ? 1 : 0.8))
+                    .shadow(color: .black.opacity(enabled ? 0.25 : 0.18), radius: 1, y: 0.5).padding(2)
             }
             .frame(width: 32, height: 19)
-            .opacity(enabled ? 1 : 0.4)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isOn)
         }
         .buttonStyle(.plain)
