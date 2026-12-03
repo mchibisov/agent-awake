@@ -38,6 +38,8 @@ enum Defaults {
     static let maxHours = 8
     static let maxHoursLimit = 48
     static let keepDisplay = false
+    static let displayOnAC = false
+    static let dimClosedLid = true
     static let lowPowerLid = false
     static let notifications = false
     static let language = "system"
@@ -56,6 +58,8 @@ final class Settings: ObservableObject {
     @Published var agentKilo = Defaults.agentKilo
     @Published var maxHours = Defaults.maxHours
     @Published var keepDisplay = Defaults.keepDisplay
+    @Published var displayOnAC = Defaults.displayOnAC
+    @Published var dimClosedLid = Defaults.dimClosedLid
     @Published var lowPowerLid = Defaults.lowPowerLid
     @Published var notifications = Defaults.notifications
     @Published var language = Defaults.language
@@ -90,6 +94,8 @@ final class Settings: ObservableObject {
         agentKilo = bool("agent_kilo", Defaults.agentKilo)
         maxHours = min(Defaults.maxHoursLimit, max(0, int("max_hours", Defaults.maxHours)))
         keepDisplay = bool("keep_display", Defaults.keepDisplay)
+        displayOnAC = bool("display_on_ac", Defaults.displayOnAC)
+        dimClosedLid = bool("dim_closed_lid", Defaults.dimClosedLid)
         lowPowerLid = bool("lowpower_lid", Defaults.lowPowerLid)
         notifications = bool("notifications", Defaults.notifications)
         language = kv["language"] ?? Defaults.language
@@ -147,6 +153,8 @@ final class Settings: ObservableObject {
         agent_kilo=\(b(agentKilo))
         max_hours=\(maxHours)
         keep_display=\(b(keepDisplay))
+        display_on_ac=\(b(displayOnAC))
+        dim_closed_lid=\(b(dimClosedLid))
         lowpower_lid=\(b(lowPowerLid))
         notifications=\(b(notifications))
         language=\(language)
@@ -159,23 +167,22 @@ final class Settings: ObservableObject {
         acOnly = Defaults.acOnly; grace = Defaults.grace
         agentCodex = Defaults.agentCodex; agentClaude = Defaults.agentClaude
         agentOpenCode = Defaults.agentOpenCode; agentKilo = Defaults.agentKilo; maxHours = Defaults.maxHours
+        displayOnAC = Defaults.displayOnAC; dimClosedLid = Defaults.dimClosedLid
         keepDisplay = Defaults.keepDisplay; lowPowerLid = Defaults.lowPowerLid
         notifications = Defaults.notifications; language = Defaults.language
         save()
     }
 }
 
-/// The mode the user picked (auto | pause | force:<epoch> | force:0), from the user's own file.
+/// The mode the user picked (auto | pause | force:<epoch>[:<fallback>:<preset>]), from the user's own file.
 enum Mode {
     static var current: String {
         let s = (try? String(contentsOfFile: Paths.mode, encoding: .utf8)) ?? ""
         return s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "auto" : s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The picked mode, with an expired timer read as auto (as the service does).
-    static func effective(_ m: String) -> String {
-        if m.hasPrefix("force:"), let t = Double(m.dropFirst(6)), t != 0, t < Date().timeIntervalSince1970 { return "auto" }
-        return m
+    static func effective(_ mode: String) -> String {
+        AwakeTimer.effective(mode, now: Int(Date().timeIntervalSince1970))
     }
 
     @discardableResult
@@ -192,7 +199,8 @@ enum MenuBarIcon: String, CaseIterable {
 
     var symbol: String {
         switch self {
-        case .working, .manual, .timer: return "sun.max.fill"
+        case .working: return "cup.and.saucer.fill"
+        case .manual, .timer: return "sun.max.fill"
         case .external: return "sun.max"
         case .sleep: return "moon.zzz.fill"
         case .paused: return "pause.circle"

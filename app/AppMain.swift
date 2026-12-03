@@ -5,8 +5,9 @@ import SwiftUI
 @main
 struct AgentAwakeMain {
     static func main() {
-        let app = NSApplication.shared
         let args = CommandLine.arguments
+        if args.contains("--display-brightness-helper") { DisplayBrightness.run(); return }
+        let app = NSApplication.shared
         if let i = args.firstIndex(of: "--screenshots"), i + 1 < args.count {
             app.setActivationPolicy(.prohibited)
             if let j = args.firstIndex(of: "--lang"), j + 1 < args.count { L10n.language = args[j + 1] }
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var localMonitor: Any?
     private var iconKey = ""
     private var keyMonitor: Any?
+    private var brightnessHelper: FileHandle?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         L10n.language = settings.language
@@ -81,10 +83,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         updateIcon(.waiting, tip: "Agent Awake")
         store.start { [weak self] in self?.firstRun() }
         checkLock()
+        brightnessHelper = DisplayBrightness.launch()
         startUpdates()
     }
 
-    func applicationWillTerminate(_ n: Notification) { settings.flush() }
+    func applicationWillTerminate(_ n: Notification) {
+        try? brightnessHelper?.close()
+        settings.flush()
+    }
 
     /// After the first background read, so the service state is known.
     private func firstRun() {
@@ -124,8 +130,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let reachable = installed && !store.stale && !ui.serviceInstall.inProgress
         if reachable && !serviceWasReachable { Services.syncService() }
         serviceWasReachable = reachable
+        let effective = store.effectiveMode
+        if effective != store.mode, Mode.set(effective) { store.setMode(effective) }
         // The service keeps its own copy of the mode; repair it if they differ (for example after a reinstall).
-        if reachable && st.mode != store.effectiveMode { ServiceClient.setMode(store.mode) }
+        if reachable && st.mode != effective { ServiceClient.setMode(effective) }
         updateTick(st)
 
         let health = Health.of(store, ui)
@@ -244,6 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     func popoverDidClose(_ notification: Notification) {
         removeMonitors()
+        ui.choosingTimer = false
         popover.contentViewController = nil
         store.setFast("popover", false)
         // Opening activated us; with no window of ours left, give focus back to the app

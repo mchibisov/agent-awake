@@ -20,12 +20,13 @@
 //
 // Files, all in the root-owned $STATE folder:
 //   config  settings (key=value), written by this service from the app's XPC call
-//   mode    auto | pause | force:<epoch-until> | force:0, same
+//   mode    auto | pause | force:<epoch-until>[:<fallback>:<preset>], same
 //   status  current state for the app (world-readable)
 //   owned   present while SleepDisabled 1 was set by this service
 // The service never writes to a user-writable location.
 import Darwin
 import Foundation
+import IOKit.pwr_mgt
 
 let env = ProcessInfo.processInfo.environment
 func envInt(_ k: String, _ d: Int) -> Int { Int(env[k] ?? "") ?? d }
@@ -47,7 +48,7 @@ let displayEvery = 60  // re-blank the display this often while the lid stays cl
 struct Config {
     var battery_floor = 15, thermal_protect = 1, ac_only = 0, grace = 90
     var agent_codex = 1, agent_claude = 1, agent_opencode = 1, agent_kilo = 1, max_hours = 8
-    var keep_display = 0, lowpower_lid = 0
+    var keep_display = 0, display_on_ac = 0, dim_closed_lid = 1, lowpower_lid = 0
 
     typealias Field = (key: String, min: Int, max: Int, path: WritableKeyPath<Config, Int>)
     static let fields: [Field] = [
@@ -56,7 +57,8 @@ struct Config {
         ("agent_codex", 0, 1, \.agent_codex), ("agent_claude", 0, 1, \.agent_claude),
         ("agent_opencode", 0, 1, \.agent_opencode), ("agent_kilo", 0, 1, \.agent_kilo),
         ("max_hours", 0, 48, \.max_hours),
-        ("keep_display", 0, 1, \.keep_display), ("lowpower_lid", 0, 1, \.lowpower_lid),
+        ("keep_display", 0, 1, \.keep_display), ("display_on_ac", 0, 1, \.display_on_ac),
+        ("dim_closed_lid", 0, 1, \.dim_closed_lid), ("lowpower_lid", 0, 1, \.lowpower_lid),
     ]
 
     /// Decimal only, at most 4 digits, clamped; anything else is the default.
@@ -80,26 +82,9 @@ struct Config {
     var text: String { Config.fields.map { "\($0.key)=\(self[keyPath: $0.path])" }.joined(separator: "\n") + "\n" }
 }
 
-/// auto | pause | force:0 | force:<epoch>; anything else and expired timers read as auto.
 func parseMode(_ raw: String, now: Int) -> String {
-    let m = String((raw.split(separator: "\n", omittingEmptySubsequences: false).first ?? "").filter { !$0.isWhitespace })
-    switch m {
-    case "pause": return "pause"
-    case "force:0": return "force:0"
-    default:
-        guard m.hasPrefix("force:") else { return "auto" }
-        let t = m.dropFirst(6)
-        guard !t.isEmpty, t.count <= 11, t.allSatisfy({ $0.isASCII && $0.isNumber }), let n = Int(t), now < n else { return "auto" }
-        return "force:\(n)"
-    }
-}
-
-/// A mode the app may store: the same grammar, timers not yet checked against the clock.
-func validMode(_ m: String) -> Bool {
-    if m == "auto" || m == "pause" || m == "force:0" { return true }
-    guard m.hasPrefix("force:") else { return false }
-    let t = m.dropFirst(6)
-    return !t.isEmpty && t.count <= 11 && t.allSatisfy { $0.isASCII && $0.isNumber }
+    let mode = raw.components(separatedBy: "\n")[0].filter { !$0.isWhitespace }
+    return AwakeTimer.effective(mode, now: now)
 }
 
 // MARK: Files
@@ -434,6 +419,7 @@ final class Daemon {
     var activeSince = 0, lastBusy = 0, lastThermal = 0, lastBlank = 0, cycle = 0
     var seen: [String] = []
     var thermal = "unknown", prevLid = "open", prevState = "", lastDisplay = "unknown"
+    private var displayAssertion: IOPMAssertionID = 0
     var cleaned = false
     /// Set by an uninstall: the service waits for launchd to stop it and changes nothing.
     var stopped = false
@@ -444,10 +430,25 @@ final class Daemon {
         seen = stateFile("seen").filter { $0.isASCII && ($0.isLetter || $0 == ",") }.split(separator: ",").map(String.init)
     }
 
+    private func holdDisplay(_ hold: Bool) {
+        guard !DRY, CYCLES == 0 else { return }
+        if hold && displayAssertion == 0 {
+            var id: IOPMAssertionID = 0
+            if IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+                                           IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                           "Agent Awake: display on AC" as CFString, &id) == kIOReturnSuccess {
+                displayAssertion = id
+            }
+        } else if !hold && displayAssertion != 0 {
+            if IOPMAssertionRelease(displayAssertion) == kIOReturnSuccess { displayAssertion = 0 }
+        }
+    }
+
     /// Gives back everything this service changed (on any stop).
     func cleanup() {
         if cleaned { return }
         cleaned = true
+        holdDisplay(false)
         lowpowerRestore()
         if hasState("owned") && sleepDisabled() == "1" { _ = restoreSleep("service stopped") }
     }
@@ -457,7 +458,12 @@ final class Daemon {
         let now = Int(Date().timeIntervalSince1970)
         let home = consoleHome()
         let c = Config.parse(stateFile("config"))
-        let mode = parseMode(stateFile("mode"), now: now)
+        let savedMode = stateFile("mode")
+        let mode = parseMode(savedMode, now: now)
+        let rawMode = savedMode.trimmingCharacters(in: .whitespacesAndNewlines)
+        if rawMode != mode, let timer = AwakeTimer(rawMode), !timer.preset.isEmpty, timer.deadline > 0 {
+            writeState("mode", mode + "\n")
+        }
         let (src, pct) = batteryInfo()
         let lid = lidClosed() ? "closed" : "open"
         if c.thermal_protect == 1 && now - lastThermal >= thermalEvery { thermal = thermalState(); lastThermal = now }
@@ -513,6 +519,11 @@ final class Daemon {
 
         // Lid closed while awake: blank the screen (the lock follows the system's
         // "require password" setting) and optionally switch to Low Power Mode.
+        let keepDisplayOnAC = c.display_on_ac == 1 && src == "AC"
+            && (lid == "open" || (state == "on" && c.keep_display == 1))
+            && (c.thermal_protect == 0 || thermal == "nominal" || thermal == "fair")
+        holdDisplay(keepDisplayOnAC)
+        let dimDisplay = state == "on" && lid == "closed" && c.keep_display == 1 && c.dim_closed_lid == 1
         var display = "unknown"
         if state == "on" && lid == "closed" {
             if prevLid == "open" || now - lastBlank >= displayEvery {
@@ -540,6 +551,8 @@ final class Daemon {
         lid=\(lid)
         thermal=\(thermal)
         display=\(display)
+        dim_display=\(dimDisplay ? 1 : 0)
+        display_on_ac=\(keepDisplayOnAC ? 1 : 0)
         lowpower=\(hasState("lowpower") ? 1 : 0)
         active_since=\(activeSince)
         max_hours=\(c.max_hours)
@@ -559,6 +572,7 @@ final class Daemon {
             return "Could not restore sleep (SleepDisabled is still 1). Run: sudo pmset -a disablesleep 0"
         }
         stopped = true
+        holdDisplay(false)
         cleaned = true
         if let items = try? fm.contentsOfDirectory(atPath: STATE) { items.forEach { unlink(STATE + "/" + $0) } }
         rmdir(STATE)
@@ -619,7 +633,7 @@ final class Service: NSObject, AgentAwakeXPC, NSXPCListenerDelegate {
 
     func setMode(_ mode: String, reply: @escaping (Bool) -> Void) {
         let m = mode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard validMode(m) else { reply(false); return }
+        guard m == "auto" || m == "pause" || AwakeTimer(m) != nil else { reply(false); return }
         let ok = q.sync { writeState("mode", m + "\n") }
         reply(ok)
         if ok { poke() }

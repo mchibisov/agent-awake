@@ -33,6 +33,9 @@ enum ServiceInstallState {
 /// UI-only state. A class instead of @State, because the @State macro needs
 /// Xcode's macro plugin and the app must build with Command Line Tools alone.
 final class UIState: ObservableObject {
+    @Published var choosingTimer = false
+    @Published var timerDate = Date()
+    var timerMinimum = Date()
     @Published var tab = 0
     /// Read off the main thread when the window opens.
     @Published var login = Screenshots.active
@@ -143,9 +146,13 @@ struct GeneralTab: View {
                     .disabled(!Services.inApplications && !ui.login)
                 }
                 Row(title: L10n.t("settings.notifications"), hint: L10n.t("settings.notifications.hint"),
-                    recommended: rec(s.notifications, Defaults.notifications, onOff(Defaults.notifications)), last: true) {
+                    recommended: rec(s.notifications, Defaults.notifications, onOff(Defaults.notifications))) {
                     Toggle(L10n.t("settings.notifications"), isOn: $s.notifications).labelsHidden().toggleStyle(PillToggle())
                         .onChange(of: s.notifications) { _, v in if v { Services.requestNotificationPermission() } }
+                }
+                Row(title: L10n.t("settings.display_ac"), hint: L10n.t("settings.display_ac.hint"),
+                    recommended: rec(s.displayOnAC, Defaults.displayOnAC, onOff(Defaults.displayOnAC)), last: true) {
+                    Toggle(L10n.t("settings.display_ac"), isOn: $s.displayOnAC).labelsHidden().toggleStyle(PillToggle())
                 }
             }
             SectionTitle(text: L10n.t("section.lid")).padding(.top, 4)
@@ -161,6 +168,11 @@ struct GeneralTab: View {
                         .padding(.horizontal, 12).padding(.vertical, 8)
                     Divider().padding(.leading, 12)
                 }
+                Row(title: L10n.t("settings.dim_lid"), hint: L10n.t("settings.dim_lid.hint"),
+                    recommended: rec(s.dimClosedLid, Defaults.dimClosedLid, onOff(Defaults.dimClosedLid))) {
+                    Toggle(L10n.t("settings.dim_lid"), isOn: $s.dimClosedLid)
+                        .labelsHidden().toggleStyle(PillToggle()).disabled(!s.keepDisplay)
+                }
                 Row(title: L10n.t("settings.lowpower"), hint: L10n.t("settings.lowpower.hint"),
                     recommended: rec(s.lowPowerLid, Defaults.lowPowerLid, onOff(Defaults.lowPowerLid)), last: true) {
                     Toggle(L10n.t("settings.lowpower"), isOn: $s.lowPowerLid).labelsHidden().toggleStyle(PillToggle())
@@ -169,6 +181,8 @@ struct GeneralTab: View {
         }
         .onChange(of: s.language) { _, _ in s.save() }
         .onChange(of: s.notifications) { _, _ in s.save() }
+        .onChange(of: s.displayOnAC) { _, _ in s.save() }
+        .onChange(of: s.dimClosedLid) { _, _ in s.save() }
         .onChange(of: s.keepDisplay) { _, _ in s.save() }
         .onChange(of: s.lowPowerLid) { _, _ in s.save() }
     }

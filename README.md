@@ -72,6 +72,8 @@ Then open Settings → **Agents** and press **Set up** next to each agent. Agent
 - 🌙 nothing is working: normal sleep
 - ☀️ / ⏸ manual "stay awake" or pause from the menu
 
+The menu bar popover lets you stay awake for a preset duration or until a chosen date and time. When the timer ends, Agent Awake returns to the previous mode. Settings also let you keep the display on while plugged in and dim the built-in display with the lid closed when lid protection and Keep display on are active.
+
 A small root service checks every 10 s whether Codex, Claude Code, OpenCode or Kilo is doing local work (from the signals the agents themselves raise, see [research](docs/research.md)) and flips `pmset disablesleep`. With the lid closed it turns the screen off (the Mac locks if macOS asks for the password right away). When the work ends it waits 90 s, restores sleep, and puts the Mac to sleep right away if the lid is closed and no external display is connected. It only ever undoes the sleep setting it changed itself.
 
 <details>

@@ -61,7 +61,8 @@ struct PopoverView: View {
         case .notResponding: return ("exclamationmark.triangle.fill", Theme.warning, L10n.t("pop.title.down"))
         case .error: return ("exclamationmark.octagon.fill", Theme.danger, L10n.t("pop.title.error"))
         case .paused: return ("pause.fill", .secondary, L10n.t("pop.title.paused"))
-        case .awakeAgent, .awakeManual: return ("sun.max.fill", Theme.amber, L10n.t("pop.title.awake"))
+        case .awakeAgent: return (MenuBarIcon.working.symbol, Theme.amber, L10n.t("pop.title.awake"))
+        case .awakeManual: return ("sun.max.fill", Theme.amber, L10n.t("pop.title.awake"))
         case .foreign: return ("sun.max", .secondary, L10n.t("pop.title.foreign"))
         case .sleeping: return ("moon.zzz.fill", .secondary, L10n.t("pop.title.sleep"))
         }
@@ -134,47 +135,86 @@ struct PopoverView: View {
         let mode = store.effectiveMode
         let tag = mode == "auto" ? "auto" : (mode == "pause" ? "pause" : "on")
         return Card(padded: true) {
-            HStack {
-                Text(L10n.t("pop.mode")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Menu {
-                    Button(L10n.t("menu.force.1h")) { actions.setMode(Self.forceFor(hours: 1)) }
-                    Button(L10n.t("menu.force.3h")) { actions.setMode(Self.forceFor(hours: 3)) }
-                    Button(L10n.t("menu.force.8h")) { actions.setMode(Self.forceFor(hours: 8)) }
-                } label: {
-                    Text(L10n.t("pop.keep_for")).font(.system(size: 11))
-                }
-                .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
-            }
+            Text(L10n.t("pop.mode")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
             Segmented(items: [.init(tag: "auto", title: L10n.t("mode.auto")),
                               .init(tag: "on", title: L10n.t("mode.on")),
                               .init(tag: "pause", title: L10n.t("mode.off"))],
                       selected: tag, label: L10n.t("pop.mode")) { t in
-                actions.setMode(t == "on" ? "force:0" : t)
+                if t == "on" { selectTimer("forever") } else { actions.setMode(t) }
+            }
+            HStack(spacing: 4) {
+                ForEach([15, 30, 60, 120, 240, 480], id: \.self) { minutes in
+                    timerButton(String(minutes), label: minutes < 60
+                                ? L10n.f("timer.minutes", minutes) : L10n.f("timer.hours", minutes / 60))
+                }
+                timerButton("forever", label: "∞")
+                timerButton("custom", label: L10n.t("timer.custom"))
+            }
+            if ui.choosingTimer {
+                HStack {
+                    DatePicker(L10n.t("timer.custom"), selection: $ui.timerDate,
+                               in: ui.timerMinimum..., displayedComponents: [.date, .hourAndMinute])
+                        .labelsHidden()
+                    Button(L10n.t("timer.start")) {
+                        selectTimer("custom", deadline: Int(ui.timerDate.timeIntervalSince1970))
+                    }
+                    .disabled(ui.timerDate <= Date())
+                }
             }
             Text(modeHelp(mode, reachable: h.reachable)).font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    static func forceFor(hours: Int) -> String { "force:\(Int(Date().timeIntervalSince1970) + hours * 3600)" }
+    private func timerButton(_ preset: String, label: String) -> some View {
+        let active = AwakeTimer(store.effectiveMode)?.preset == preset
+        return Button {
+            if preset == "custom" && !active {
+                ui.timerMinimum = Date()
+                ui.timerDate = ui.timerMinimum.addingTimeInterval(3600)
+                ui.choosingTimer.toggle()
+            } else {
+                selectTimer(preset)
+            }
+        } label: {
+            Text(label).font(.system(size: 11, weight: .medium))
+                .fixedSize().padding(.horizontal, 5).padding(.vertical, 5)
+                .background(active ? Theme.amber.opacity(0.24) : Color.secondary.opacity(0.10), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(preset == "forever" ? L10n.t("mode.on") : label)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func selectTimer(_ preset: String, deadline: Int? = nil) {
+        ui.choosingTimer = false
+        let effective = store.effectiveMode
+        let current = AwakeTimer(effective)
+        let fallback = current?.fallback ?? effective
+        if current?.preset == preset && deadline == nil {
+            actions.setMode(fallback)
+            return
+        }
+        let end = deadline ?? (preset == "forever" ? 0 : Int(Date().timeIntervalSince1970) + (Int(preset) ?? 0) * 60)
+        actions.setMode("force:\(end):\(fallback):\(preset)")
+    }
 
     private func modeHelp(_ m: String, reachable: Bool) -> String {
         var t: String
         if m == "auto" { t = L10n.f("mode.auto.help", s.grace) }
         else if m == "pause" { t = L10n.t("mode.off.help") }
-        else if m == "force:0" { t = L10n.t("mode.on.help") }
-        else { t = L10n.f("mode.timer.help", untilText(m)) }
+        else if AwakeTimer(m)?.deadline == 0 { t = L10n.t("mode.on.help") }
+        else { t = L10n.f("mode.timer.help", untilText(m), L10n.t(AwakeTimer(m)?.fallback == "pause" ? "mode.off" : "mode.auto")) }
         if !reachable { t += " " + L10n.t("mode.pending") }
         return t
     }
 
     private func untilText(_ mode: String) -> String {
-        guard let t = Double(mode.dropFirst(6)), t > 0 else { return "" }
-        let f = DateFormatter(); f.timeStyle = .short; f.dateStyle = .none
+        guard let t = AwakeTimer(mode)?.deadline, t > 0 else { return "" }
+        let f = DateFormatter(); f.timeStyle = .short; f.dateStyle = Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double(t))) ? .none : .short
         f.locale = Locale(identifier: L10n.effective)
-        return f.string(from: Date(timeIntervalSince1970: t))
+        return f.string(from: Date(timeIntervalSince1970: Double(t)))
     }
 
     // MARK: Now: the inputs the service decides on

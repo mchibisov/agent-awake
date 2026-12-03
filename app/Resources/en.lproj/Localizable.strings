@@ -57,8 +57,6 @@
 "about.uninstall.confirm" = "Uninstall Agent Awake?";
 "about.uninstall.message" = "The service, the app and the OpenCode and Kilo plugins will be removed and normal sleep restored.";
 
-"menu.force.1h" = "For 1 hour";
-"menu.force.3h" = "For 3 hours";
 "menu.settings" = "Settings…";
 "menu.report" = "Report a Problem…";
 "menu.log" = "Open log";
@@ -199,14 +197,12 @@
 "pop.sub.grace" = "Agent finished, sleeping in up to %d s";
 "pop.lid_closed" = "lid closed";
 "pop.mode" = "Mode";
-"pop.keep_for" = "Keep awake for";
-"menu.force.8h" = "For 8 hours";
 "mode.auto" = "Auto";
 "mode.on" = "Always on";
 "mode.off" = "Off";
 "mode.auto.help" = "Stays awake with the lid closed only while an agent works, plus %d s after.";
 "mode.on.help" = "Stays awake until you switch back. Battery and heat limits still apply.";
-"mode.timer.help" = "Stays awake until %@, then back to Auto. Battery and heat limits still apply.";
+"mode.timer.help" = "Stays awake until %@, then returns to %@. Battery and heat limits still apply.";
 "mode.off.help" = "Normal macOS sleep: closing the lid stops the agent.";
 "mode.pending" = "Takes effect once the service runs.";
 "pop.now" = "Now";
@@ -244,3 +240,11 @@
 "pop.heat.serious" = "Hot";
 "pop.heat.critical" = "Overheating";
 "pop.heat.unknown" = "Unknown";
+"timer.minutes" = "%d min";
+"timer.hours" = "%d h";
+"timer.custom" = "Until…";
+"timer.start" = "Start";
+"settings.dim_lid" = "Dim built-in display with lid closed";
+"settings.dim_lid.hint" = "Applies while lid protection and Keep display on are active.";
+"settings.display_ac" = "Keep display on while plugged in";
+"settings.display_ac.hint" = "Leaving a static image on for long periods can cause burn-in.";
