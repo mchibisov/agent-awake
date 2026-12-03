@@ -419,9 +419,28 @@ struct AboutTab: View {
 
     var body: some View {
         let st = store.status
+        let logoShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                Image(nsImage: NSImage(named: "Logo") ?? NSApp.applicationIconImage).resizable().frame(width: 60, height: 60)
+                Image(nsImage: NSImage(named: "Logo") ?? NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 76, height: 76)
+                    // Recreate the rim with a smooth stroke past the original edge of the PNG.
+                    .frame(width: 58, height: 58)
+                    .clipShape(logoShape)
+                    .overlay {
+                        logoShape.strokeBorder(
+                            LinearGradient(stops: [
+                                .init(color: .white.opacity(0.55), location: 0),
+                                .init(color: .white.opacity(0.18), location: 0.28),
+                                .init(color: .clear, location: 0.63),
+                                .init(color: .clear, location: 1)
+                            ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: 0.75
+                        )
+                    }
+                    .frame(width: 68, height: 68)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
