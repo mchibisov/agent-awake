@@ -52,12 +52,17 @@ struct SectionTitle: View {
     }
 }
 
-/// One settings row: title and hint on the left, the control on the right. The
-/// recommended value is shown only when the current one differs from it.
+struct RowRecommendation {
+    let value: String
+    let visible: Bool
+}
+
+/// Keep space for the recommendation even when hidden, so the controls stay put.
 struct Row<Control: View>: View {
     let title: String
     var hint: String? = nil
-    var recommended: String? = nil
+    var alternateHint: String? = nil
+    var recommended: RowRecommendation? = nil
     var last = false
     var status: Pill? = nil
     @ViewBuilder let control: Control
@@ -71,15 +76,23 @@ struct Row<Control: View>: View {
                         if let status = status { status }
                     }
                     if let hint = hint {
-                        Text(hint).font(.system(size: 11)).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        ZStack(alignment: .topLeading) {
+                            if let alternateHint {
+                                Text(alternateHint).hidden().accessibilityHidden(true)
+                            }
+                            Text(hint)
+                        }
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 3) {
                     control
                     if let r = recommended {
-                        Text(L10n.f("settings.recommended", r)).font(.system(size: 10)).foregroundStyle(.secondary)
+                        Text(L10n.f("settings.recommended", r.value)).font(.system(size: 10)).foregroundStyle(.secondary)
+                            .opacity(r.visible ? 1 : 0)
+                            .accessibilityHidden(!r.visible)
                     }
                 }
             }
