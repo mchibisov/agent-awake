@@ -250,20 +250,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func installMonitors() {
         removeMonitors()
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
-            guard let self else { return }
-            if let f = self.item.button?.window?.frame, f.contains(NSEvent.mouseLocation) { return }
-            self.closePopover()
+            self?.closePopoverForOutsideClick(at: NSEvent.mouseLocation)
         }
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] e in
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] e in
             guard let self, self.popover.isShown else { return e }
             if e.type == .keyDown {
                 if e.keyCode == 53 { self.closePopover(); return nil }
                 return e
             }
-            let pw = self.popover.contentViewController?.view.window
-            if e.window !== pw && e.window !== self.item.button?.window { self.closePopover() }
+            let point = e.window?.convertPoint(toScreen: e.locationInWindow) ?? NSEvent.mouseLocation
+            self.closePopoverForOutsideClick(at: point)
             return e
         }
+    }
+
+    private func closePopoverForOutsideClick(at point: NSPoint) {
+        guard let window = popover.contentViewController?.view.window else { return }
+        // AppKit can route a click through a different window while the popover
+        // is becoming key. The pointer can still be inside the popover.
+        if window.frame.contains(point) { return }
+        if window.childWindows?.contains(where: { $0.isVisible && $0.frame.contains(point) }) == true { return }
+        if let button = item.button, let anchor = button.window,
+           anchor.convertToScreen(button.convert(button.bounds, to: nil)).contains(point) { return }
+        closePopover()
     }
 
     private func removeMonitors() {
