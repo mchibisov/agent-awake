@@ -254,3 +254,26 @@
 "timer.future" = "Choose a time in the future.";
 
 "timer.calendar" = "Calendar";
+"hotspot.title" = "iPhone hotspot";
+"hotspot.enable" = "Use iPhone as a fallback";
+"hotspot.hint" = "Uses mobile data if internet access is lost while Agent Awake is keeping the Mac awake with the lid closed.";
+"hotspot.setup" = "On your iPhone, open Personal Hotspot and enable Allow Others to Join. Scan and select the iPhone’s Wi-Fi network.";
+"hotspot.scan" = "Scan for networks";
+"hotspot.network" = "Wi-Fi network";
+"hotspot.choose" = "Choose your iPhone";
+"hotspot.password" = "Personal Hotspot password";
+"hotspot.save" = "Save";
+"hotspot.forget" = "Forget hotspot";
+"hotspot.no_networks" = "No compatible networks found. Check that Wi-Fi is on and your iPhone’s hotspot is visible.";
+"hotspot.location" = "Allow Agent Awake in System Settings → Privacy & Security → Location Services to identify Wi-Fi networks.";
+"hotspot.keychain" = "The password is unavailable in Keychain. Unlock Keychain or save the password again.";
+"hotspot.ready" = "Fallback is ready.";
+"hotspot.checking" = "Checking internet access…";
+"hotspot.connected" = "Connected to the selected hotspot.";
+"hotspot.verifying" = "Hotspot joined. Checking internet access…";
+"hotspot.no_internet" = "Connected to the hotspot, but it has no internet access.";
+"hotspot.not_nearby" = "The selected hotspot is out of range or no longer visible.";
+"hotspot.join_failed" = "Couldn’t join the hotspot. Check its Wi-Fi password and visibility.";
+"hotspot.override" = "The Wi-Fi connection changed. Fallback will resume in the next protected session.";
+"hotspot.restored" = "Rejoined the previous Wi-Fi network.";
+"hotspot.restore_failed" = "Couldn’t rejoin the previous Wi-Fi network. Choose a network in Wi-Fi settings.";

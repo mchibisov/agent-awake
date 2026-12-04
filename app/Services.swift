@@ -87,6 +87,7 @@ enum Services {
             }
             let fm = FileManager.default
             setLaunchAtLogin(false)
+            HotspotKeychain.forget()
             for p in [Paths.userDir, Paths.opencodePlugin, Paths.kiloPlugin, Paths.legacyDir, Paths.legacyLoginAgent] { try? fm.removeItem(atPath: p) }
             UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
             if inApplications { try? fm.trashItem(at: Bundle.main.bundleURL, resultingItemURL: nil) }

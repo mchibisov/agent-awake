@@ -211,7 +211,11 @@ struct PopoverView: View {
             }
         }
         .controlSize(.small)
-        .environment(\.locale, Locale(identifier: L10n.effective))
+        .environment(\.locale, timerLocale)
+    }
+
+    private var timerLocale: Locale {
+        Locale(identifier: L10n.effective == "ru" ? "ru_RU" : "en_GB")
     }
 
     private func timerButton(_ preset: String, label: String) -> some View {
@@ -267,9 +271,12 @@ struct PopoverView: View {
 
     private func untilText(_ mode: String) -> String {
         guard let t = AwakeTimer(mode)?.deadline, t > 0 else { return "" }
-        let f = DateFormatter(); f.timeStyle = .short; f.dateStyle = Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double(t))) ? .none : .short
-        f.locale = Locale(identifier: L10n.effective)
-        return f.string(from: Date(timeIntervalSince1970: Double(t)))
+        let deadline = Date(timeIntervalSince1970: Double(t))
+        let formatter = DateFormatter()
+        formatter.locale = timerLocale
+        formatter.dateStyle = Calendar.current.isDateInToday(deadline) ? .none : .short
+        formatter.timeStyle = .short
+        return formatter.string(from: deadline)
     }
 
     // MARK: Now: the inputs the service decides on

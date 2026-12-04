@@ -3,7 +3,6 @@
 #   $FAKE_DIR/procs: one process per line, "pid ppid cpu comm [args...]" (comm without spaces)
 case "$1 $2 $3" in
   "-axo pid=,comm= ") awk '{print $1, $4}' "$FAKE_DIR/procs" 2>/dev/null; exit 0 ;;
-  "-axo pcpu=,comm= ") awk '{print $3, $4}' "$FAKE_DIR/procs" 2>/dev/null; exit 0 ;;
   "-axo pid=,ppid=,args= ") awk '{a=$1" "$2; for (i=5;i<=NF;i++) a=a" "$i; if (NF<5) a=a" "$4; print a}' "$FAKE_DIR/procs" 2>/dev/null; exit 0 ;;
   "-o ppid= -p") cat "$FAKE_DIR/ppid_$4" 2>/dev/null; exit 0 ;;
   "-o comm= -p") cat "$FAKE_DIR/comm_$4" 2>/dev/null; exit 0 ;;

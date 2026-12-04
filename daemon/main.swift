@@ -8,8 +8,8 @@
 //           or the Codex CLI/IDE assertion "Codex is running an active turn",
 //           or a running `codex exec` (it holds no assertion)
 //   Claude  sleep assertion "Electron" held by Claude ("Keep computer awake while
-//           Claude works") AND local Claude Code activity (transcript write within
-//           claudeWindow, claude process CPU, or a shell started by claude),
+//           Claude works") AND a live Claude Code process with an active turn
+//           in a local transcript, or a tool shell started by claude,
 //           which filters out plain chat and dictation; without the desktop app
 //           (CLI, IDE), only a shell started by claude counts
 //   OpenCode  holds no work assertion itself; our plugin
@@ -199,42 +199,107 @@ func splitFirst(_ l: Substring) -> (String, String)? {
 /// Claude Code processes (desktop app, CLI, IDE): the executable is named "claude".
 func isClaude(_ comm: String) -> Bool { comm == "claude" || comm.hasSuffix("/claude") }
 
-func claudePids() -> Set<String> {
-    Set(lines(sh(["ps", "-axo", "pid=,comm="]).out).compactMap { l in splitFirst(l).flatMap { isClaude($0.1) ? $0.0 : nil } })
+func claudeProcesses() -> [String: String] {
+    var processes: [String: String] = [:]
+    for line in lines(sh(["ps", "-axo", "pid=,comm="]).out) {
+        if let (pid, executable) = splitFirst(line), isClaude(executable) { processes[pid] = executable }
+    }
+    return processes
 }
 
 /// A shell started by Claude Code is the Bash tool running a command (a build,
-/// tests), which can take many minutes without transcript writes or CPU in claude.
-/// MCP and LSP servers are long-lived children too, so they do not count.
-func claudeToolRunning() -> Bool {
-    let pids = claudePids()
-    guard !pids.isEmpty else { return false }
-    return lines(sh(["ps", "-axo", "pid=,ppid=,args="]).out).contains { l in
-        let f = fields(l)
-        return f.count >= 4 && pids.contains(String(f[1])) && matches(f[2], "^(/bin/)?(zsh|bash|sh)$") && f[3] == "-c"
+/// tests). Desktop shells must match a session that is still in progress.
+func claudeTools(_ processes: [String: String]) -> (cli: Bool, sessions: Set<UUID>) {
+    guard !processes.isEmpty else { return (false, []) }
+    let rows = lines(sh(["ps", "-axo", "pid=,ppid=,args="]).out)
+    var parents: Set<String> = []
+    for row in rows {
+        let f = fields(row)
+        if f.count >= 4 && processes[String(f[1])] != nil && matches(f[2], "^(/bin/)?(zsh|bash|sh)$") && f[3] == "-c" {
+            parents.insert(String(f[1]))
+        }
     }
+    let cli = parents.contains { processes[$0]?.contains("/Claude/claude-code/") == false }
+    var sessions: Set<UUID> = []
+    for row in rows {
+        guard let (pid, command) = splitFirst(row), parents.contains(pid),
+              processes[pid]?.contains("/Claude/claude-code/") == true else { continue }
+        let args = fields(Substring(command))
+        for (index, arg) in args.enumerated() {
+            let option = arg.split(separator: "=", maxSplits: 1)
+            guard option.first == "--resume" || option.first == "--session-id" else { continue }
+            let value = option.count == 2 ? option[1] : args.dropFirst(index + 1).first
+            if let value, let id = UUID(uuidString: String(value)) { sessions.insert(id) }
+        }
+    }
+    return (cli, sessions)
 }
 
-func claudeCpuBusy() -> Bool {
-    lines(sh(["ps", "-axo", "pcpu=,comm="]).out).contains { l in
-        guard let (c, comm) = splitFirst(l), let cpu = Double(c) else { return false }
-        return isClaude(comm) && cpu >= 1
+private struct ClaudeTurnEvent: Decodable {
+    struct Message: Decodable {
+        let stop_reason: String?
     }
+    let type: String
+    let timestamp: String?
+    let message: Message?
+    let isMeta: Bool?
+    let isSidechain: Bool?
 }
 
-/// A Claude Code transcript written within the window. The projects folder itself
-/// may be a symlink; nothing below it is followed.
-func claudeTranscriptRecent(_ home: String) -> Bool {
+private let claudeEventTime: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions.insert(.withFractionalSeconds)
+    return formatter
+}()
+private let claudeEventTimeWithoutFraction = ISO8601DateFormatter()
+
+private func claudeTranscriptActive(_ url: URL, owner: uid_t, since: Date, now: Date) -> Bool {
+    let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+    guard fd >= 0 else { return false }
+    let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    defer { try? file.close() }
+    var info = stat()
+    guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_uid == owner else { return false }
+    let limit = 128 * 1024
+    let offset = max(0, info.st_size - off_t(limit))
+    guard (try? file.seek(toOffset: UInt64(offset))) != nil,
+          let data = try? file.read(upToCount: limit) else { return false }
+    let rows = data.split(separator: 0x0A, omittingEmptySubsequences: false)
+    let decoder = JSONDecoder()
+    for row in rows.dropFirst(offset > 0 ? 1 : 0).reversed() {
+        guard let event = try? decoder.decode(ClaudeTurnEvent.self, from: Data(row)),
+              event.type == "user" || event.type == "assistant",
+              event.isMeta != true, event.isSidechain != true,
+              let time = event.timestamp,
+              let timestamp = claudeEventTime.date(from: time) ?? claudeEventTimeWithoutFraction.date(from: time)
+        else { continue }
+        guard timestamp >= since && timestamp <= now else { return false }
+        // A final assistant response ends the turn. Tool use or a paused turn can resume.
+        guard let reason = event.message?.stop_reason, event.type == "assistant" else { return true }
+        return reason == "tool_use" || reason == "pause_turn"
+    }
+    return false
+}
+
+/// File modification times only narrow the scan. A resumed session can update an
+/// old file without any new work. Read only the end of each candidate and use
+/// event metadata without logging or retaining transcript text.
+func claudeHasActiveTurn(_ home: String, allowRecent: Bool, toolSessions: Set<UUID>) -> Bool {
+    var homeInfo = stat()
+    guard stat(home, &homeInfo) == 0 else { return false }
     let root = URL(fileURLWithPath: home + "/.claude/projects").resolvingSymlinksInPath()
     guard let e = fm.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
                                 options: [], errorHandler: { _, _ in true }) else { return false }
-    let since = Date().addingTimeInterval(-claudeWindow)
+    let now = Date()
+    let since = now.addingTimeInterval(-claudeWindow)
     for case let u as URL in e {
         if e.level >= 3 { e.skipDescendants() }
         guard e.level <= 3, u.pathExtension == "jsonl",
               let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey]),
               v.isRegularFile == true, let d = v.contentModificationDate else { continue }
-        if d > since { return true }
+        let hasTool = UUID(uuidString: u.deletingPathExtension().lastPathComponent).map(toolSessions.contains) ?? false
+        if (hasTool || (allowRecent && d >= since))
+            && claudeTranscriptActive(u, owner: homeInfo.st_uid, since: hasTool ? .distantPast : since, now: now) { return true }
     }
     return false
 }
@@ -275,11 +340,12 @@ func detectAgents(_ c: Config, home: String?) -> String {
     }
 
     if c.agent_claude == 1 {
-        if a.contains(where: { matches($0, "pid [0-9]+\\(Claude\\)") && $0.contains("\"Electron\"") }) {
-            if (home.map(claudeTranscriptRecent) ?? false) || claudeCpuBusy() || claudeToolRunning() { add("Claude") }
-        } else if claudeToolRunning() {
-            // Claude Code CLI / IDE without the desktop app: it holds no assertion and
-            // starts no caffeinate (2.1.311), but every tool call is a `zsh -c` child.
+        let processes = claudeProcesses()
+        let tools = claudeTools(processes)
+        let desktopAssertion = a.contains { matches($0, "pid [0-9]+\\(Claude\\)") && $0.contains("\"Electron\"") }
+        let desktopTurn = !processes.isEmpty && (desktopAssertion || !tools.sessions.isEmpty)
+            && (home.map { claudeHasActiveTurn($0, allowRecent: desktopAssertion, toolSessions: tools.sessions) } ?? false)
+        if desktopTurn || tools.cli {
             add("Claude")
         }
     }

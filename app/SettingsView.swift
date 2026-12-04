@@ -33,6 +33,7 @@ enum ServiceInstallState {
 /// UI-only state. A class instead of @State, because the @State macro needs
 /// Xcode's macro plugin and the app must build with Command Line Tools alone.
 final class UIState: ObservableObject {
+    let hotspot = HotspotSettings()
     @Published var choosingTimer = false
     @Published var timerCalendarOpen = false
     @Published var timerDate = Date()
@@ -98,6 +99,7 @@ struct SettingsView: View {
             HStack {
                 Button(L10n.t("settings.restore")) {
                     s.restoreDefaults()
+                    ui.hotspot.setEnabled(false)
                     Services.setLaunchAtLogin(Defaults.launchAtLogin) { ui.login = $0 }
                 }
                 .controlSize(.small)
@@ -120,7 +122,9 @@ struct SettingsView: View {
 
 func onOff(_ v: Bool) -> String { L10n.t(v ? "value.on" : "value.off") }
 /// The recommended value, shown only when the current value differs from it.
-func rec<T: Equatable>(_ value: T, _ def: T, _ text: String) -> String? { value == def ? nil : text }
+func rec<T: Equatable>(_ value: T, _ def: T, _ text: String) -> RowRecommendation {
+    RowRecommendation(value: text, visible: value != def)
+}
 
 struct GeneralTab: View {
     @ObservedObject var s: Settings
@@ -159,6 +163,7 @@ struct GeneralTab: View {
             SectionTitle(text: L10n.t("section.lid")).padding(.top, 4)
             Card {
                 Row(title: L10n.t("settings.keepdisplay"), hint: lockHint,
+                    alternateHint: L10n.t(s.keepDisplay ? "settings.keepdisplay.off" : "settings.keepdisplay.on"),
                     recommended: rec(s.keepDisplay, Defaults.keepDisplay, onOff(Defaults.keepDisplay)),
                     last: false) {
                     Toggle(L10n.t("settings.keepdisplay"), isOn: $s.keepDisplay).labelsHidden().toggleStyle(PillToggle())
@@ -179,6 +184,7 @@ struct GeneralTab: View {
                     Toggle(L10n.t("settings.lowpower"), isOn: $s.lowPowerLid).labelsHidden().toggleStyle(PillToggle())
                 }
             }
+            HotspotCard(hotspot: ui.hotspot)
         }
         .onChange(of: s.language) { _, _ in s.save() }
         .onChange(of: s.notifications) { _, _ in s.save() }
@@ -288,7 +294,7 @@ struct AgentsTab: View {
     func agentRow(_ name: String, _ hint: String, _ state: AgentSetup, value: Binding<Bool>, last: Bool = false,
                   action: (String, () -> Void)?) -> some View {
         let shown = Binding(get: { state.usable && value.wrappedValue }, set: { value.wrappedValue = $0 })
-        return Row(title: name, hint: hint, recommended: state.usable && !value.wrappedValue ? onOff(true) : nil,
+        return Row(title: name, hint: hint, recommended: state.usable ? rec(value.wrappedValue, true, onOff(true)) : nil,
                    last: last, status: Pill(text: state.text, color: state.color)) {
             HStack(spacing: 8) {
                 if let action = action {

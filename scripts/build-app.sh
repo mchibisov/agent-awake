@@ -42,6 +42,8 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleLocalizations</key><array><string>en</string><string>ru</string></array>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSUIElement</key><true/>
+  <key>NSLocationUsageDescription</key><string>Agent Awake uses Location Services to identify Wi-Fi networks for iPhone hotspot fallback.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Agent Awake uses Location Services to identify Wi-Fi networks for iPhone hotspot fallback.</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
 </dict></plist>
