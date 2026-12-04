@@ -8,8 +8,8 @@
 //           or the Codex CLI/IDE assertion "Codex is running an active turn",
 //           or a running `codex exec` (it holds no assertion)
 //   Claude  sleep assertion "Electron" held by Claude ("Keep computer awake while
-//           Claude works") AND a live Claude Code process with recent transcript
-//           activity, CPU use, or a tool shell started by claude,
+//           Claude works") AND a live Claude Code process with an active turn
+//           in a local transcript, or a tool shell started by claude,
 //           which filters out plain chat and dictation; without the desktop app
 //           (CLI, IDE), only a shell started by claude counts
 //   OpenCode  holds no work assertion itself; our plugin
@@ -214,26 +214,69 @@ func claudeToolRunning(_ pids: Set<String>) -> Bool {
     }
 }
 
-func claudeCpuBusy() -> Bool {
-    lines(sh(["ps", "-axo", "pcpu=,comm="]).out).contains { l in
-        guard let (c, comm) = splitFirst(l), let cpu = Double(c) else { return false }
-        return isClaude(comm) && cpu >= 1
+private struct ClaudeTurnEvent: Decodable {
+    struct Message: Decodable {
+        let stop_reason: String?
     }
+    let type: String
+    let timestamp: String?
+    let message: Message?
+    let isMeta: Bool?
+    let isSidechain: Bool?
 }
 
-/// A Claude Code transcript written within the window. The projects folder itself
-/// may be a symlink; nothing below it is followed.
-func claudeTranscriptRecent(_ home: String) -> Bool {
+private let claudeEventTime: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions.insert(.withFractionalSeconds)
+    return formatter
+}()
+private let claudeEventTimeWithoutFraction = ISO8601DateFormatter()
+
+private func claudeTranscriptActive(_ url: URL, owner: uid_t, since: Date, now: Date) -> Bool {
+    let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+    guard fd >= 0 else { return false }
+    let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    defer { try? file.close() }
+    var info = stat()
+    guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_uid == owner else { return false }
+    let limit = 128 * 1024
+    let offset = max(0, info.st_size - off_t(limit))
+    guard (try? file.seek(toOffset: UInt64(offset))) != nil,
+          let data = try? file.read(upToCount: limit) else { return false }
+    let rows = data.split(separator: 0x0A, omittingEmptySubsequences: false)
+    let decoder = JSONDecoder()
+    for row in rows.dropFirst(offset > 0 ? 1 : 0).reversed() {
+        guard let event = try? decoder.decode(ClaudeTurnEvent.self, from: Data(row)),
+              event.type == "user" || event.type == "assistant",
+              event.isMeta != true, event.isSidechain != true,
+              let time = event.timestamp,
+              let timestamp = claudeEventTime.date(from: time) ?? claudeEventTimeWithoutFraction.date(from: time)
+        else { continue }
+        guard timestamp >= since && timestamp <= now else { return false }
+        // A final assistant response ends the turn. Tool use or a paused turn can resume.
+        guard let reason = event.message?.stop_reason, event.type == "assistant" else { return true }
+        return reason == "tool_use" || reason == "pause_turn"
+    }
+    return false
+}
+
+/// File modification times only narrow the scan. A resumed session can update an
+/// old file without any new work. Read only the end of each candidate and use
+/// event metadata without logging or retaining transcript text.
+func claudeHasActiveTurn(_ home: String) -> Bool {
+    var homeInfo = stat()
+    guard stat(home, &homeInfo) == 0 else { return false }
     let root = URL(fileURLWithPath: home + "/.claude/projects").resolvingSymlinksInPath()
     guard let e = fm.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey],
                                 options: [], errorHandler: { _, _ in true }) else { return false }
-    let since = Date().addingTimeInterval(-claudeWindow)
+    let now = Date()
+    let since = now.addingTimeInterval(-claudeWindow)
     for case let u as URL in e {
         if e.level >= 3 { e.skipDescendants() }
         guard e.level <= 3, u.pathExtension == "jsonl",
               let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey]),
               v.isRegularFile == true, let d = v.contentModificationDate else { continue }
-        if d > since { return true }
+        if d >= since && claudeTranscriptActive(u, owner: homeInfo.st_uid, since: since, now: now) { return true }
     }
     return false
 }
@@ -276,10 +319,9 @@ func detectAgents(_ c: Config, home: String?) -> String {
     if c.agent_claude == 1 {
         let pids = claudePids()
         let desktopAssertion = a.contains { matches($0, "pid [0-9]+\\(Claude\\)") && $0.contains("\"Electron\"") }
-        // Transcript files outlive the process, and the desktop app's assertion
-        // can stay up while Claude Code is closed. Require a live process for both.
-        if !pids.isEmpty && ((desktopAssertion && (claudeCpuBusy() || (home.map(claudeTranscriptRecent) ?? false)))
-                             || claudeToolRunning(pids)) {
+        // The desktop assertion and resident process can both outlive a turn.
+        let desktopTurn = !pids.isEmpty && desktopAssertion && (home.map(claudeHasActiveTurn) ?? false)
+        if desktopTurn || claudeToolRunning(pids) {
             add("Claude")
         }
     }

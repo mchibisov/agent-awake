@@ -53,15 +53,20 @@ check() {  # check "name" expected_state expected_reason_prefix [expected_sleepd
 }
 
 # Detection
+claude_event() {
+  printf '{"type":"%s","timestamp":"%s","message":{"stop_reason":%s}}\n' "$1" "$2" "$3"
+}
+RECENT_CLAUDE_EVENT=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 setup; run; check "idle stays off" off idle
 setup; assertion "$EL"; run; check "Codex working" on "working:Codex"
 setup; assertion "$AUDIO"; run; check "ChatGPT audio is ignored" off idle
 setup; assertion "$OC_UPD"; run; check "OpenCode update assertion is ignored" off idle
 setup; assertion "$CL"; run; check "Claude chat without Claude Code is ignored" off idle
-setup; assertion "$CL"; touch "$T/home/.claude/projects/s.jsonl"; run; check "recent Claude transcript without a live Code process is ignored" off idle
-setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; touch "$T/home/.claude/projects/s.jsonl"; run; check "Claude Code transcript activity" on "working:Claude"
-setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; mkdir "$T/real"; touch "$T/real/s.jsonl"; rmdir "$T/home/.claude/projects"; ln -s "$T/real" "$T/home/.claude/projects"; run; check "symlinked transcripts folder is followed" on "working:Claude"
-setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; run; check "Claude Code CPU activity" on "working:Claude"
+setup; assertion "$CL"; claude_event user "$RECENT_CLAUDE_EVENT" null > "$T/home/.claude/projects/s.jsonl"; run; check "recent Claude turn without a live Code process is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; claude_event user "$RECENT_CLAUDE_EVENT" null > "$T/home/.claude/projects/s.jsonl"; run; check "Claude Code active turn" on "working:Claude"
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; mkdir "$T/real"; claude_event assistant "$RECENT_CLAUDE_EVENT" '"tool_use"' > "$T/real/s.jsonl"; rmdir "$T/home/.claude/projects"; ln -s "$T/real" "$T/home/.claude/projects"; run; check "symlinked transcripts folder is followed during tool use" on "working:Claude"
+setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; run; check "background Claude Code CPU without a turn is ignored" off idle
+setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; { claude_event user "$RECENT_CLAUDE_EVENT" null; claude_event assistant "$RECENT_CLAUDE_EVENT" '"end_turn"'; claude_event system "$RECENT_CLAUDE_EVENT" null; } > "$T/home/.claude/projects/s.jsonl"; run; check "completed Claude turn with later bookkeeping is ignored" off idle
 setup; assertion "$CL"; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c make\n' "$CC" > "$FAKE_DIR/procs"; run; check "Claude Code running a long tool" on "working:Claude"
 setup; assertion "$CL"; printf '500 1 0.0 %s\n501 500 0.0 node node /x/mcp-server-filesystem\n502 500 0.0 /usr/bin/caffeinate caffeinate -i -t 300\n' "$CC" > "$FAKE_DIR/procs"; run; check "MCP server and caffeinate children are not work" off idle
 setup; assertion "$CL"; printf '500 1 0.0 /Users/x/.local/share/claude/versions/2.1/claude\n501 500 0.0 /bin/bash /bin/bash -c npm test\n' > "$FAKE_DIR/procs"; run; check "Claude Code CLI/IDE running a tool" on "working:Claude"
@@ -71,7 +76,7 @@ setup; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c sleep 240\n' "$CLI
 setup; printf '500 1 9.0 %s\n' "$CLI" > "$FAKE_DIR/procs"; touch "$T/home/.claude/projects/s.jsonl"; run; check "CLI CPU and transcript without the desktop app are not enough" off idle
 setup; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c sleep 240\n' "$CLI" > "$FAKE_DIR/procs"; config agent_claude=0; run; check "Claude CLI tool with Claude disabled" off idle
 setup; assertion "$CL"; printf '600 1 9.0 /bin/zsh /bin/zsh -c echo claude-code/2.1/claude.app/Contents/MacOS/claude\n' > "$FAKE_DIR/procs"; run; check "a command line mentioning claude is not Claude" off idle
-setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; touch -t 202601010000 "$T/home/.claude/projects/s.jsonl"; run; check "stale Claude transcript is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; claude_event user '2020-01-01T00:00:00.000Z' null > "$T/home/.claude/projects/s.jsonl"; run; check "old Claude turn in a recently updated file is ignored" off idle
 setup; caf 201 300 opencode; run; check "OpenCode plugin caffeinate" on "working:OpenCode"
 setup; assertion "$EL"; caf 201 300 opencode; run; check "OpenCode caffeinate after another assertion" on "working:Codex,OpenCode"
 setup; caf 201 300 "/Users/x/Library/Application Support/ai.opencode.desktop/cli/opencode-cli"; run; check "OpenCode desktop server caffeinate" on "working:OpenCode"
