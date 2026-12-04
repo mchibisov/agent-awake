@@ -199,19 +199,40 @@ func splitFirst(_ l: Substring) -> (String, String)? {
 /// Claude Code processes (desktop app, CLI, IDE): the executable is named "claude".
 func isClaude(_ comm: String) -> Bool { comm == "claude" || comm.hasSuffix("/claude") }
 
-func claudePids() -> Set<String> {
-    Set(lines(sh(["ps", "-axo", "pid=,comm="]).out).compactMap { l in splitFirst(l).flatMap { isClaude($0.1) ? $0.0 : nil } })
+func claudeProcesses() -> [String: String] {
+    var processes: [String: String] = [:]
+    for line in lines(sh(["ps", "-axo", "pid=,comm="]).out) {
+        if let (pid, executable) = splitFirst(line), isClaude(executable) { processes[pid] = executable }
+    }
+    return processes
 }
 
 /// A shell started by Claude Code is the Bash tool running a command (a build,
-/// tests), which can take many minutes without transcript writes or CPU in claude.
-/// MCP and LSP servers are long-lived children too, so they do not count.
-func claudeToolRunning(_ pids: Set<String>) -> Bool {
-    guard !pids.isEmpty else { return false }
-    return lines(sh(["ps", "-axo", "pid=,ppid=,args="]).out).contains { l in
-        let f = fields(l)
-        return f.count >= 4 && pids.contains(String(f[1])) && matches(f[2], "^(/bin/)?(zsh|bash|sh)$") && f[3] == "-c"
+/// tests). Desktop shells must match a session that is still in progress.
+func claudeTools(_ processes: [String: String]) -> (cli: Bool, sessions: Set<UUID>) {
+    guard !processes.isEmpty else { return (false, []) }
+    let rows = lines(sh(["ps", "-axo", "pid=,ppid=,args="]).out)
+    var parents: Set<String> = []
+    for row in rows {
+        let f = fields(row)
+        if f.count >= 4 && processes[String(f[1])] != nil && matches(f[2], "^(/bin/)?(zsh|bash|sh)$") && f[3] == "-c" {
+            parents.insert(String(f[1]))
+        }
     }
+    let cli = parents.contains { processes[$0]?.contains("/Claude/claude-code/") == false }
+    var sessions: Set<UUID> = []
+    for row in rows {
+        guard let (pid, command) = splitFirst(row), parents.contains(pid),
+              processes[pid]?.contains("/Claude/claude-code/") == true else { continue }
+        let args = fields(Substring(command))
+        for (index, arg) in args.enumerated() {
+            let option = arg.split(separator: "=", maxSplits: 1)
+            guard option.first == "--resume" || option.first == "--session-id" else { continue }
+            let value = option.count == 2 ? option[1] : args.dropFirst(index + 1).first
+            if let value, let id = UUID(uuidString: String(value)) { sessions.insert(id) }
+        }
+    }
+    return (cli, sessions)
 }
 
 private struct ClaudeTurnEvent: Decodable {
@@ -263,7 +284,7 @@ private func claudeTranscriptActive(_ url: URL, owner: uid_t, since: Date, now: 
 /// File modification times only narrow the scan. A resumed session can update an
 /// old file without any new work. Read only the end of each candidate and use
 /// event metadata without logging or retaining transcript text.
-func claudeHasActiveTurn(_ home: String) -> Bool {
+func claudeHasActiveTurn(_ home: String, allowRecent: Bool, toolSessions: Set<UUID>) -> Bool {
     var homeInfo = stat()
     guard stat(home, &homeInfo) == 0 else { return false }
     let root = URL(fileURLWithPath: home + "/.claude/projects").resolvingSymlinksInPath()
@@ -276,7 +297,9 @@ func claudeHasActiveTurn(_ home: String) -> Bool {
         guard e.level <= 3, u.pathExtension == "jsonl",
               let v = try? u.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey]),
               v.isRegularFile == true, let d = v.contentModificationDate else { continue }
-        if d >= since && claudeTranscriptActive(u, owner: homeInfo.st_uid, since: since, now: now) { return true }
+        let hasTool = UUID(uuidString: u.deletingPathExtension().lastPathComponent).map(toolSessions.contains) ?? false
+        if (hasTool || (allowRecent && d >= since))
+            && claudeTranscriptActive(u, owner: homeInfo.st_uid, since: hasTool ? .distantPast : since, now: now) { return true }
     }
     return false
 }
@@ -317,11 +340,12 @@ func detectAgents(_ c: Config, home: String?) -> String {
     }
 
     if c.agent_claude == 1 {
-        let pids = claudePids()
+        let processes = claudeProcesses()
+        let tools = claudeTools(processes)
         let desktopAssertion = a.contains { matches($0, "pid [0-9]+\\(Claude\\)") && $0.contains("\"Electron\"") }
-        // The desktop assertion and resident process can both outlive a turn.
-        let desktopTurn = !pids.isEmpty && desktopAssertion && (home.map(claudeHasActiveTurn) ?? false)
-        if desktopTurn || claudeToolRunning(pids) {
+        let desktopTurn = !processes.isEmpty && (desktopAssertion || !tools.sessions.isEmpty)
+            && (home.map { claudeHasActiveTurn($0, allowRecent: desktopAssertion, toolSessions: tools.sessions) } ?? false)
+        if desktopTurn || tools.cli {
             add("Claude")
         }
     }

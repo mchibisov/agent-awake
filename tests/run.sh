@@ -57,6 +57,10 @@ claude_event() {
   printf '{"type":"%s","timestamp":"%s","message":{"stop_reason":%s}}\n' "$1" "$2" "$3"
 }
 RECENT_CLAUDE_EVENT=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+CLAUDE_SESSION=01234567-89ab-cdef-0123-456789abcdef
+claude_desktop_shell() {
+  printf '500 1 0.0 %s %s --resume %s\n501 500 0.0 /bin/zsh /bin/zsh -c make\n' "$CC" "$CC" "$CLAUDE_SESSION" > "$FAKE_DIR/procs"
+}
 setup; run; check "idle stays off" off idle
 setup; assertion "$EL"; run; check "Codex working" on "working:Codex"
 setup; assertion "$AUDIO"; run; check "ChatGPT audio is ignored" off idle
@@ -67,7 +71,8 @@ setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; claude_event u
 setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; mkdir "$T/real"; claude_event assistant "$RECENT_CLAUDE_EVENT" '"tool_use"' > "$T/real/s.jsonl"; rmdir "$T/home/.claude/projects"; ln -s "$T/real" "$T/home/.claude/projects"; run; check "symlinked transcripts folder is followed during tool use" on "working:Claude"
 setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; run; check "background Claude Code CPU without a turn is ignored" off idle
 setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; { claude_event user "$RECENT_CLAUDE_EVENT" null; claude_event assistant "$RECENT_CLAUDE_EVENT" '"end_turn"'; claude_event system "$RECENT_CLAUDE_EVENT" null; } > "$T/home/.claude/projects/s.jsonl"; run; check "completed Claude turn with later bookkeeping is ignored" off idle
-setup; assertion "$CL"; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c make\n' "$CC" > "$FAKE_DIR/procs"; run; check "Claude Code running a long tool" on "working:Claude"
+setup; assertion "$CL"; claude_desktop_shell; claude_event assistant '2020-01-01T00:00:00.000Z' '"tool_use"' > "$T/home/.claude/projects/$CLAUDE_SESSION.jsonl"; touch -t 202001010000 "$T/home/.claude/projects/$CLAUDE_SESSION.jsonl"; run; check "Claude Code running a long tool in its active session" on "working:Claude"
+setup; assertion "$CL"; claude_desktop_shell; claude_event assistant "$RECENT_CLAUDE_EVENT" '"stop_sequence"' > "$T/home/.claude/projects/$CLAUDE_SESSION.jsonl"; run; check "orphan shell in a completed Claude desktop session is ignored" off idle
 setup; assertion "$CL"; printf '500 1 0.0 %s\n501 500 0.0 node node /x/mcp-server-filesystem\n502 500 0.0 /usr/bin/caffeinate caffeinate -i -t 300\n' "$CC" > "$FAKE_DIR/procs"; run; check "MCP server and caffeinate children are not work" off idle
 setup; assertion "$CL"; printf '500 1 0.0 /Users/x/.local/share/claude/versions/2.1/claude\n501 500 0.0 /bin/bash /bin/bash -c npm test\n' > "$FAKE_DIR/procs"; run; check "Claude Code CLI/IDE running a tool" on "working:Claude"
 setup; assertion "$CL"; printf '500 1 0.0 %s\n' "$CC" > "$FAKE_DIR/procs"; run; check "idle Claude Code process is not work" off idle
