@@ -8,8 +8,8 @@
 //           or the Codex CLI/IDE assertion "Codex is running an active turn",
 //           or a running `codex exec` (it holds no assertion)
 //   Claude  sleep assertion "Electron" held by Claude ("Keep computer awake while
-//           Claude works") AND local Claude Code activity (transcript write within
-//           claudeWindow, claude process CPU, or a shell started by claude),
+//           Claude works") AND a live Claude Code process with recent transcript
+//           activity, CPU use, or a tool shell started by claude,
 //           which filters out plain chat and dictation; without the desktop app
 //           (CLI, IDE), only a shell started by claude counts
 //   OpenCode  holds no work assertion itself; our plugin
@@ -206,8 +206,7 @@ func claudePids() -> Set<String> {
 /// A shell started by Claude Code is the Bash tool running a command (a build,
 /// tests), which can take many minutes without transcript writes or CPU in claude.
 /// MCP and LSP servers are long-lived children too, so they do not count.
-func claudeToolRunning() -> Bool {
-    let pids = claudePids()
+func claudeToolRunning(_ pids: Set<String>) -> Bool {
     guard !pids.isEmpty else { return false }
     return lines(sh(["ps", "-axo", "pid=,ppid=,args="]).out).contains { l in
         let f = fields(l)
@@ -275,11 +274,12 @@ func detectAgents(_ c: Config, home: String?) -> String {
     }
 
     if c.agent_claude == 1 {
-        if a.contains(where: { matches($0, "pid [0-9]+\\(Claude\\)") && $0.contains("\"Electron\"") }) {
-            if (home.map(claudeTranscriptRecent) ?? false) || claudeCpuBusy() || claudeToolRunning() { add("Claude") }
-        } else if claudeToolRunning() {
-            // Claude Code CLI / IDE without the desktop app: it holds no assertion and
-            // starts no caffeinate (2.1.311), but every tool call is a `zsh -c` child.
+        let pids = claudePids()
+        let desktopAssertion = a.contains { matches($0, "pid [0-9]+\\(Claude\\)") && $0.contains("\"Electron\"") }
+        // Transcript files outlive the process, and the desktop app's assertion
+        // can stay up while Claude Code is closed. Require a live process for both.
+        if !pids.isEmpty && ((desktopAssertion && (claudeCpuBusy() || (home.map(claudeTranscriptRecent) ?? false)))
+                             || claudeToolRunning(pids)) {
             add("Claude")
         }
     }

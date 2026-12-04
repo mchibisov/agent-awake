@@ -58,8 +58,9 @@ setup; assertion "$EL"; run; check "Codex working" on "working:Codex"
 setup; assertion "$AUDIO"; run; check "ChatGPT audio is ignored" off idle
 setup; assertion "$OC_UPD"; run; check "OpenCode update assertion is ignored" off idle
 setup; assertion "$CL"; run; check "Claude chat without Claude Code is ignored" off idle
-setup; assertion "$CL"; touch "$T/home/.claude/projects/s.jsonl"; run; check "Claude Code transcript activity" on "working:Claude"
-setup; assertion "$CL"; mkdir "$T/real"; touch "$T/real/s.jsonl"; rmdir "$T/home/.claude/projects"; ln -s "$T/real" "$T/home/.claude/projects"; run; check "symlinked transcripts folder is followed" on "working:Claude"
+setup; assertion "$CL"; touch "$T/home/.claude/projects/s.jsonl"; run; check "recent Claude transcript without a live Code process is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; touch "$T/home/.claude/projects/s.jsonl"; run; check "Claude Code transcript activity" on "working:Claude"
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; mkdir "$T/real"; touch "$T/real/s.jsonl"; rmdir "$T/home/.claude/projects"; ln -s "$T/real" "$T/home/.claude/projects"; run; check "symlinked transcripts folder is followed" on "working:Claude"
 setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; run; check "Claude Code CPU activity" on "working:Claude"
 setup; assertion "$CL"; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c make\n' "$CC" > "$FAKE_DIR/procs"; run; check "Claude Code running a long tool" on "working:Claude"
 setup; assertion "$CL"; printf '500 1 0.0 %s\n501 500 0.0 node node /x/mcp-server-filesystem\n502 500 0.0 /usr/bin/caffeinate caffeinate -i -t 300\n' "$CC" > "$FAKE_DIR/procs"; run; check "MCP server and caffeinate children are not work" off idle
@@ -70,7 +71,7 @@ setup; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c sleep 240\n' "$CLI
 setup; printf '500 1 9.0 %s\n' "$CLI" > "$FAKE_DIR/procs"; touch "$T/home/.claude/projects/s.jsonl"; run; check "CLI CPU and transcript without the desktop app are not enough" off idle
 setup; printf '500 1 0.0 %s\n501 500 0.0 /bin/zsh /bin/zsh -c sleep 240\n' "$CLI" > "$FAKE_DIR/procs"; config agent_claude=0; run; check "Claude CLI tool with Claude disabled" off idle
 setup; assertion "$CL"; printf '600 1 9.0 /bin/zsh /bin/zsh -c echo claude-code/2.1/claude.app/Contents/MacOS/claude\n' > "$FAKE_DIR/procs"; run; check "a command line mentioning claude is not Claude" off idle
-setup; assertion "$CL"; touch -t 202601010000 "$T/home/.claude/projects/s.jsonl"; run; check "stale Claude transcript is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; touch -t 202601010000 "$T/home/.claude/projects/s.jsonl"; run; check "stale Claude transcript is ignored" off idle
 setup; caf 201 300 opencode; run; check "OpenCode plugin caffeinate" on "working:OpenCode"
 setup; assertion "$EL"; caf 201 300 opencode; run; check "OpenCode caffeinate after another assertion" on "working:Codex,OpenCode"
 setup; caf 201 300 "/Users/x/Library/Application Support/ai.opencode.desktop/cli/opencode-cli"; run; check "OpenCode desktop server caffeinate" on "working:OpenCode"
