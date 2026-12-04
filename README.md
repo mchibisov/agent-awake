@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="docs/research.md">Research</a> · <a href="README.ru.md">Русский</a>
+  <a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#iphone-hotspot">iPhone hotspot</a> · <a href="docs/research.md">Research</a> · <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -76,7 +76,7 @@ Then open Settings → **Agents** and press **Set up** next to each agent. Agent
 | OpenCode (2.x) | ✓ | ✓ | | **Install plugin**, then restart OpenCode |
 | Kilo (7.x) | ✓ | ✓ | | **Install plugin**, then restart Kilo |
 
-`codex exec` has no signal of its own: run it as `caffeinate -i codex exec "..."`.
+Agent Awake detects one-shot `codex exec` and `codex e` runs directly.
 
 ## How it works
 
@@ -85,7 +85,7 @@ Then open Settings → **Agents** and press **Set up** next to each agent. Agent
 - ❗ the service needs attention: open Agent Awake for the next step
 - ☀️ / ⏸ manual "stay awake" or pause from the menu
 
-The menu bar popover lets you stay awake for a preset duration or until a chosen date and time. When the timer ends, Agent Awake returns to the previous mode. Settings also let you keep the display on while plugged in and dim the built-in display with the lid closed when lid protection and Keep display on are active.
+The menu bar offers preset durations and an **Until…** timer with a calendar, day-first dates, and 24-hour time. When the timer ends, Agent Awake returns to the previous mode. Settings also let you keep the display on while plugged in and dim the built-in display with the lid closed when lid protection and **Keep the screen on** are active.
 
 A small root service checks every 10 s whether Codex, Claude Code, OpenCode or Kilo is doing local work (from the signals the agents themselves raise, see [research](docs/research.md)) and flips `pmset disablesleep`. With the lid closed it turns the screen off (the Mac locks if macOS asks for the password right away). When the work ends it waits 90 s, restores sleep, and puts the Mac to sleep right away if the lid is closed and no external display is connected. It only ever undoes the sleep setting it changed itself.
 
@@ -102,13 +102,23 @@ A small root service checks every 10 s whether Codex, Claude Code, OpenCode or K
 | Keep the screen on with the lid closed (for Computer Use and browser agents) | Off |
 | Low Power Mode on battery with the lid closed | Off |
 
-Every setting shows its recommended value, **Restore defaults** resets them all.
+Settings show their recommended values when they differ from your selection. **Restore defaults** resets them all.
 
 <p><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/settings-safety-dark.png">
     <img src="docs/screenshots/en/settings-safety-light.png" width="560" alt="Safety settings">
   </picture></p>
 </details>
+
+## iPhone hotspot
+
+Enable **Settings → General → iPhone hotspot → Use iPhone as a fallback** to let Agent Awake try your iPhone’s Personal Hotspot when it is keeping your Mac awake with the lid closed and Wi-Fi disappears or loses internet access. This feature is off by default.
+
+1. On your iPhone, open **Settings → Personal Hotspot** and turn on **Allow Others to Join**. Keep this screen open during setup so the network is discoverable.
+2. On your Mac, keep Wi-Fi on and allow Agent Awake to use Location Services when prompted. In **iPhone hotspot**, click **Scan for networks**, choose your iPhone’s Wi-Fi network, and save its hotspot password.
+3. Connect your Mac to its usual Wi-Fi. When Agent Awake switches to the hotspot, it checks internet access and tries to return to the previous Wi-Fi after the protection session ends, if that network is available and you have not changed networks in the meantime.
+
+The hotspot must be discoverable when Agent Awake tries to connect. The password stays in your Mac’s Keychain. The fallback uses your iPhone’s mobile data.
 
 <details>
 <summary><b>Safety and limitations</b></summary>
