@@ -23,6 +23,7 @@ enum Theme {
     static let success = dynamic(light: rgb(0x1E7F3A), dark: rgb(0x32D74B))
     /// Cards: white in light mode (secondary text keeps 4.5:1), a 6% lift in dark mode.
     static let card = dynamic(light: .white, dark: rgb(0xFFFFFF, 0.06))
+    static let popoverCard = dynamic(light: rgb(0xFFFFFF, 0.48), dark: rgb(0xFFFFFF, 0.06))
     static let hairline = dynamic(light: rgb(0x000000, 0.08), dark: rgb(0xFFFFFF, 0.08))
     /// Ground of the settings window and the screenshot popover: cards sit one step above it.
     static let ground = dynamic(light: rgb(0xF0F0F3), dark: rgb(0x242426))
@@ -32,12 +33,13 @@ enum Theme {
 /// Rounded group, radius 12. Rows inside draw their own padding and separators.
 struct Card<Content: View>: View {
     var padded = false
+    var fill = Theme.card
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: padded ? 8 : 0) { content }
             .padding(padded ? 12 : 0)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.hairline))
     }
 }
