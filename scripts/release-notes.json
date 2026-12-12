@@ -1,4 +1,4 @@
 {
-  "ru": "Плашки «Режим» и «Сейчас» в меню теперь пропускают стеклянный фон.",
-  "en": "The Mode and Now cards in the menu now let the glass background show through."
+  "ru": "Mac снова засыпает, когда Claude не работает: исправлено ложное «Claude работает» после обновления Claude Desktop.",
+  "en": "Your Mac sleeps again when Claude is idle: fixed a false \"Claude working\" after a Claude Desktop update."
 }
