@@ -54,9 +54,9 @@ if pgrep -xq AgentAwake; then
   sleep 1
 fi
 # Copy next to the destination first: a failed copy leaves the installed app in place.
-NEW="$DEST/.$APP.installing"
-trap 'rm -rf -- "$TMP" "$NEW"' EXIT
-rm -rf -- "$NEW"
+STAGE=$(mktemp -d "$DEST/.agent-awake-install.XXXXXX")
+NEW="$STAGE/$APP"
+trap 'rm -rf -- "$TMP" "$STAGE"' EXIT
 ditto "$TMP/x/$APP" "$NEW"
 if [ -d "$DEST/$APP" ]; then mv "$DEST/$APP" "$TMP/old.app"; fi
 mv "$NEW" "$DEST/$APP" || { [ ! -d "$TMP/old.app" ] || mv "$TMP/old.app" "$DEST/$APP"; fail "не удалось заменить $APP."; }

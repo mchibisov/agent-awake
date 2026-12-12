@@ -327,6 +327,7 @@ func codexExecRunning() -> Bool {
         // Global options come before the subcommand (the desktop app passes `-c key=value`).
         var tokens = tail.split(separator: " ")[...]
         while let token = tokens.first, token.hasPrefix("-") {
+            if token == "--" { return false }  // what follows is a prompt, not a subcommand
             tokens = tokens.dropFirst(codexValueOptions.contains(String(token)) ? 2 : 1)
         }
         let first = tokens.first.map(String.init) ?? ""
@@ -589,12 +590,14 @@ final class Daemon {
         // Apply. Only a SleepDisabled set by this service is ever undone.
         let cur = sleepDisabled()
         var owner = hasState("owned") ? "self" : "none"
-        if cur == "0" && owner == "self" { removeState("owned"); owner = "none" }  // an unreadable value proves nothing
+        // Someone turned our setting back while we still want it: start over. Without work the
+        // restore below finishes it (a restore whose check could not read pmset ends there too).
+        if cur == "0" && owner == "self" && want { removeState("owned"); owner = "none" }
         if cur == "1" && owner == "none" { owner = "foreign" }
         var state = "off"
         if want {
             if cur == "1" { state = "on" }
-            else if enableAwake() { state = "on"; owner = "self"; log("ON: " + reason) }
+            else if cur == "0" && enableAwake() { state = "on"; owner = "self"; log("ON: " + reason) }
             else { state = "error"; reason = "pmset:failed"; if prevState != "error" { log("ERROR: macOS did not disable sleep") } }
         } else if owner == "self" {
             if restoreSleep(reason) { owner = "none"; state = "off" }
