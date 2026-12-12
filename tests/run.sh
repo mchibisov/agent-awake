@@ -199,6 +199,9 @@ setup; owned; mode pause; echo Yes > "$FAKE_DIR/lid"; echo disablesleep > "$FAKE
   expect "failed restore: no sleepnow" '[ "$(ev slept)" = 0 ]'
   expect "failed restore logged once" '[ "$(grep -c ERROR "$T/log")" = 1 ]'
   check "failed restore is an error" error "pmset:failed" 1
+setup; owned; mode pause; echo "disablesleep read" > "$FAKE_DIR/fail"; run
+  expect "unreadable sleep state keeps the owned marker" '[ -f "$S/owned" ]'
+  echo > "$FAKE_DIR/fail"; run; check "owned marker restores sleep once pmset reads again" off paused 0
 
 # Lid closed while awake: screen and Low Power Mode
 setup; assertion "$EL"; echo Yes > "$FAKE_DIR/lid"; run; expect "lid closed: display blanked" '[ "$(ev blanked)" = 1 ]'; check "lid closed: still awake" on "working:Codex"

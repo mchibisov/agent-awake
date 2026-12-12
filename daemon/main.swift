@@ -460,7 +460,7 @@ func lowpowerOn() {
     guard !k.isEmpty else { return }
     let v = pmsetValue(k, exact: true)
     if v == "1" { return }
-    writeState("lowpower", "\(k) \(v.isEmpty ? "0" : v)\n")
+    guard writeState("lowpower", "\(k) \(v.isEmpty ? "0" : v)\n") else { return }
     if pm("-b", k, "1") { log("low power mode on (lid closed, battery)") } else { removeState("lowpower") }
 }
 
@@ -480,7 +480,8 @@ func enableAwake() -> Bool {
     guard DRY || writeState("owned", "") else { return false }
     pm("-a", "disablesleep", "1")
     if DRY { return true }
-    guard sleepDisabled() == "1" else { removeState("owned"); return false }
+    let now = sleepDisabled()
+    guard now == "1" else { if now == "0" { removeState("owned") }; return false }  // unreadable: keep the marker
     return true
 }
 
@@ -488,7 +489,8 @@ func enableAwake() -> Bool {
 /// external display, puts the Mac to sleep (lid-close sleep fires only on closing).
 func restoreSleep(_ why: String) -> Bool {
     pm("-a", "disablesleep", "0")
-    if !DRY && sleepDisabled() == "1" { return false }
+    // Only a read that shows 0 releases the marker; a failed read keeps it for the next try.
+    if !DRY && sleepDisabled() != "0" { return false }
     removeState("owned")
     log("OFF: sleep restored (\(why))")
     if lidClosed() && !externalDisplay() {
@@ -587,7 +589,7 @@ final class Daemon {
         // Apply. Only a SleepDisabled set by this service is ever undone.
         let cur = sleepDisabled()
         var owner = hasState("owned") ? "self" : "none"
-        if cur != "1" && owner == "self" { removeState("owned"); owner = "none" }
+        if cur == "0" && owner == "self" { removeState("owned"); owner = "none" }  // an unreadable value proves nothing
         if cur == "1" && owner == "none" { owner = "foreign" }
         var state = "off"
         if want {
