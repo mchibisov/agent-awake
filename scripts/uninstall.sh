@@ -33,9 +33,10 @@ U=${SUDO_USER:-$(stat -f %Su /dev/console)}
 if [ -n "$U" ] && [ "$U" != root ]; then
   H=$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')
   if [ -n "$H" ] && [ -d "$H" ]; then
-    rm -f "$H/Library/LaunchAgents/com.local.agent-awake.menu.plist"
-    rm -rf "$H/Library/Application Support/agent-awake" "$H/.config/opencode/plugins/agent-awake" "$H/.config/kilo/plugins/agent-awake.js"
-    rm -rf "$H/Library/Application Support/AgentNoSleep" "$H/.config/opencode/plugins/agentnosleep" "$H/.config/kilo/plugins/agentnosleep.js"
+    # As the user, so a symlink in their home cannot point root at someone else's files.
+    sudo -u "$U" rm -f "$H/Library/LaunchAgents/com.local.agent-awake.menu.plist"
+    sudo -u "$U" rm -rf "$H/Library/Application Support/agent-awake" "$H/.config/opencode/plugins/agent-awake" "$H/.config/kilo/plugins/agent-awake.js"
+    sudo -u "$U" rm -rf "$H/Library/Application Support/AgentNoSleep" "$H/.config/opencode/plugins/agentnosleep" "$H/.config/kilo/plugins/agentnosleep.js"
     sudo -u "$U" defaults delete io.github.mchibisov.agent-awake >/dev/null 2>&1
     sudo -u "$U" defaults delete ru.agentnosleep.app >/dev/null 2>&1
   fi
