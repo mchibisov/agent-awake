@@ -245,12 +245,24 @@ func claudeTools(_ processes: [String: String]) -> (cli: Bool, sessions: Set<UUI
 private struct ClaudeTurnEvent: Decodable {
     struct Message: Decodable {
         let stop_reason: String?
+        /// The text of a string content or of its first text block; nil for anything else.
+        let text: String?
+        private struct Block: Decodable { let type: String?; let text: String? }
+        private enum Keys: String, CodingKey { case stop_reason, content }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            stop_reason = try? c.decode(String.self, forKey: .stop_reason)
+            text = (try? c.decode(String.self, forKey: .content))
+                ?? (try? c.decode([Block].self, forKey: .content))?.first(where: { $0.type == "text" })?.text
+        }
     }
     let type: String
     let timestamp: String?
     let message: Message?
     let isMeta: Bool?
     let isSidechain: Bool?
+    let isCompactSummary: Bool?
+    let isVisibleInTranscriptOnly: Bool?
 }
 
 private let claudeEventTime: ISO8601DateFormatter = {
@@ -273,13 +285,25 @@ private func claudeTranscriptActive(_ url: URL, owner: uid_t, since: Date, now: 
           let data = try? file.read(upToCount: limit) else { return false }
     let rows = data.split(separator: 0x0A, omittingEmptySubsequences: false)
     let decoder = JSONDecoder()
+    var afterLocalCommand = false
     for row in rows.dropFirst(offset > 0 ? 1 : 0).reversed() {
         guard let event = try? decoder.decode(ClaudeTurnEvent.self, from: Data(row)),
               event.type == "user" || event.type == "assistant",
               event.isMeta != true, event.isSidechain != true,
+              event.isCompactSummary != true, event.isVisibleInTranscriptOnly != true,
               let time = event.timestamp,
               let timestamp = claudeEventTime.date(from: time) ?? claudeEventTimeWithoutFraction.date(from: time)
         else { continue }
+        if event.type == "user", let text = event.message?.text {
+            // Stop or Esc ends the turn with this marker; no reply follows.
+            if text.hasPrefix("[Request interrupted by user") { return false }
+            // A local command (/compact, /model, ...) writes its echo and output, not a turn.
+            if text.hasPrefix("<local-command-stdout>") || text.hasPrefix("<local-command-stderr>") {
+                afterLocalCommand = true; continue
+            }
+            if afterLocalCommand && text.hasPrefix("<command-name>") { afterLocalCommand = false; continue }
+        }
+        afterLocalCommand = false
         guard timestamp >= since && timestamp <= now else { return false }
         // A final assistant response ends the turn. Tool use or a paused turn can resume.
         guard let reason = event.message?.stop_reason, event.type == "assistant" else { return true }
