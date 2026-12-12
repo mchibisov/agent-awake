@@ -245,12 +245,24 @@ func claudeTools(_ processes: [String: String]) -> (cli: Bool, sessions: Set<UUI
 private struct ClaudeTurnEvent: Decodable {
     struct Message: Decodable {
         let stop_reason: String?
+        /// The text of a string content or of its first text block; nil for anything else.
+        let text: String?
+        private struct Block: Decodable { let type: String?; let text: String? }
+        private enum Keys: String, CodingKey { case stop_reason, content }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            stop_reason = try? c.decode(String.self, forKey: .stop_reason)
+            text = (try? c.decode(String.self, forKey: .content))
+                ?? (try? c.decode([Block].self, forKey: .content))?.first(where: { $0.type == "text" })?.text
+        }
     }
     let type: String
     let timestamp: String?
     let message: Message?
     let isMeta: Bool?
     let isSidechain: Bool?
+    let isCompactSummary: Bool?
+    let isVisibleInTranscriptOnly: Bool?
 }
 
 private let claudeEventTime: ISO8601DateFormatter = {
@@ -273,13 +285,25 @@ private func claudeTranscriptActive(_ url: URL, owner: uid_t, since: Date, now: 
           let data = try? file.read(upToCount: limit) else { return false }
     let rows = data.split(separator: 0x0A, omittingEmptySubsequences: false)
     let decoder = JSONDecoder()
+    var afterLocalCommand = false
     for row in rows.dropFirst(offset > 0 ? 1 : 0).reversed() {
         guard let event = try? decoder.decode(ClaudeTurnEvent.self, from: Data(row)),
               event.type == "user" || event.type == "assistant",
               event.isMeta != true, event.isSidechain != true,
+              event.isCompactSummary != true, event.isVisibleInTranscriptOnly != true,
               let time = event.timestamp,
               let timestamp = claudeEventTime.date(from: time) ?? claudeEventTimeWithoutFraction.date(from: time)
         else { continue }
+        if event.type == "user", let text = event.message?.text {
+            // Stop or Esc ends the turn with this marker; no reply follows.
+            if text.hasPrefix("[Request interrupted by user") { return false }
+            // A local command (/compact, /model, ...) writes its echo and output, not a turn.
+            if text.hasPrefix("<local-command-stdout>") || text.hasPrefix("<local-command-stderr>") {
+                afterLocalCommand = true; continue
+            }
+            if afterLocalCommand && text.hasPrefix("<command-name>") { afterLocalCommand = false; continue }
+        }
+        afterLocalCommand = false
         guard timestamp >= since && timestamp <= now else { return false }
         // A final assistant response ends the turn. Tool use or a paused turn can resume.
         guard let reason = event.message?.stop_reason, event.type == "assistant" else { return true }
@@ -324,10 +348,23 @@ func codexExecRunning() -> Bool {
         guard let (pid, rest) = splitFirst(l), let comm = comms[pid], let (_, args) = splitFirst(Substring(rest)) else { return false }
         // args starts with argv[0], which may contain spaces; skip past it.
         let tail = args.hasPrefix(comm) ? String(args.dropFirst(comm.count)) : String(args.drop(while: { $0 != " " }))
-        let first = tail.split(separator: " ").first.map(String.init) ?? ""
+        // Global options come before the subcommand (the desktop app passes `-c key=value`).
+        var tokens = tail.split(separator: " ")[...]
+        while let token = tokens.first, token.hasPrefix("-") {
+            if token == "--" { return false }  // what follows is a prompt, not a subcommand
+            tokens = tokens.dropFirst(codexValueOptions.contains(String(token)) ? 2 : 1)
+        }
+        let first = tokens.first.map(String.init) ?? ""
         return first == "exec" || first == "e"
     }
 }
+
+/// Codex CLI global options that take a separate value (codex-cli 0.172).
+let codexValueOptions: Set<String> = [
+    "-c", "--config", "--enable", "--disable", "--remote", "--remote-auth-token-env", "-i", "--image",
+    "-m", "--model", "--local-provider", "-p", "--profile", "-s", "--sandbox", "-C", "--cd",
+    "--add-dir", "-a", "--ask-for-approval",
+]
 
 /// Comma-separated list of agents that are working right now.
 func detectAgents(_ c: Config, home: String?) -> String {
@@ -448,7 +485,7 @@ func lowpowerOn() {
     guard !k.isEmpty else { return }
     let v = pmsetValue(k, exact: true)
     if v == "1" { return }
-    writeState("lowpower", "\(k) \(v.isEmpty ? "0" : v)\n")
+    guard writeState("lowpower", "\(k) \(v.isEmpty ? "0" : v)\n") else { return }
     if pm("-b", k, "1") { log("low power mode on (lid closed, battery)") } else { removeState("lowpower") }
 }
 
@@ -468,7 +505,8 @@ func enableAwake() -> Bool {
     guard DRY || writeState("owned", "") else { return false }
     pm("-a", "disablesleep", "1")
     if DRY { return true }
-    guard sleepDisabled() == "1" else { removeState("owned"); return false }
+    let now = sleepDisabled()
+    guard now == "1" else { if now == "0" { removeState("owned") }; return false }  // unreadable: keep the marker
     return true
 }
 
@@ -476,7 +514,8 @@ func enableAwake() -> Bool {
 /// external display, puts the Mac to sleep (lid-close sleep fires only on closing).
 func restoreSleep(_ why: String) -> Bool {
     pm("-a", "disablesleep", "0")
-    if !DRY && sleepDisabled() == "1" { return false }
+    // Only a read that shows 0 releases the marker; a failed read keeps it for the next try.
+    if !DRY && sleepDisabled() != "0" { return false }
     removeState("owned")
     log("OFF: sleep restored (\(why))")
     if lidClosed() && !externalDisplay() {
@@ -575,12 +614,14 @@ final class Daemon {
         // Apply. Only a SleepDisabled set by this service is ever undone.
         let cur = sleepDisabled()
         var owner = hasState("owned") ? "self" : "none"
-        if cur != "1" && owner == "self" { removeState("owned"); owner = "none" }
+        // Someone turned our setting back while we still want it: start over. Without work the
+        // restore below finishes it (a restore whose check could not read pmset ends there too).
+        if cur == "0" && owner == "self" && want { removeState("owned"); owner = "none" }
         if cur == "1" && owner == "none" { owner = "foreign" }
         var state = "off"
         if want {
             if cur == "1" { state = "on" }
-            else if enableAwake() { state = "on"; owner = "self"; log("ON: " + reason) }
+            else if cur == "0" && enableAwake() { state = "on"; owner = "self"; log("ON: " + reason) }
             else { state = "error"; reason = "pmset:failed"; if prevState != "error" { log("ERROR: macOS did not disable sleep") } }
         } else if owner == "self" {
             if restoreSleep(reason) { owner = "none"; state = "off" }

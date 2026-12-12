@@ -68,6 +68,13 @@ setup; assertion "$OC_UPD"; run; check "OpenCode update assertion is ignored" of
 setup; assertion "$CL"; run; check "Claude chat without Claude Code is ignored" off idle
 setup; assertion "$CL"; claude_event user "$RECENT_CLAUDE_EVENT" null > "$T/home/.claude/projects/s.jsonl"; run; check "recent Claude turn without a live Code process is ignored" off idle
 setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; claude_event user "$RECENT_CLAUDE_EVENT" null > "$T/home/.claude/projects/s.jsonl"; run; check "Claude Code active turn" on "working:Claude"
+claude_row() {  # claude_row <type> <time> <extra json fields>: one transcript event
+  printf '{"type":"%s","timestamp":"%s",%s}\n' "$1" "$2" "$3"
+}
+setup; assertion "$CL"; claude_desktop_shell; { claude_event assistant "$RECENT_CLAUDE_EVENT" '"tool_use"'; claude_row user "$RECENT_CLAUDE_EVENT" '"message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}'; } > "$T/home/.claude/projects/$CLAUDE_SESSION.jsonl"; run; check "interrupted Claude turn with a live shell is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; { claude_event assistant "$RECENT_CLAUDE_EVENT" '"end_turn"'; claude_row user "$RECENT_CLAUDE_EVENT" '"message":{"content":"[Request interrupted by user]"}'; } > "$T/home/.claude/projects/s.jsonl"; run; check "interrupted Claude turn is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; { claude_event assistant "$RECENT_CLAUDE_EVENT" '"end_turn"'; claude_row user "$RECENT_CLAUDE_EVENT" '"isCompactSummary":true,"isVisibleInTranscriptOnly":true,"message":{"content":"This session is being continued"}'; claude_row user "$RECENT_CLAUDE_EVENT" '"isMeta":true,"message":{"content":"<local-command-caveat>x</local-command-caveat>"}'; claude_row user "$RECENT_CLAUDE_EVENT" '"message":{"content":"<command-name>/compact</command-name>"}'; claude_row user "$RECENT_CLAUDE_EVENT" '"message":{"content":"<local-command-stdout>Compacted</local-command-stdout>"}'; } > "$T/home/.claude/projects/s.jsonl"; run; check "manual /compact while idle is ignored" off idle
+setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; { claude_event assistant "$RECENT_CLAUDE_EVENT" '"end_turn"'; claude_row user "$RECENT_CLAUDE_EVENT" '"message":{"content":"<command-name>/review</command-name>"}'; } > "$T/home/.claude/projects/s.jsonl"; run; check "a slash command that starts a turn is work" on "working:Claude"
 setup; assertion "$CL"; echo "500 1 0.0 $CC" > "$FAKE_DIR/procs"; mkdir "$T/real"; claude_event assistant "$RECENT_CLAUDE_EVENT" '"tool_use"' > "$T/real/s.jsonl"; rmdir "$T/home/.claude/projects"; ln -s "$T/real" "$T/home/.claude/projects"; run; check "symlinked transcripts folder is followed during tool use" on "working:Claude"
 setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; run; check "background Claude Code CPU without a turn is ignored" off idle
 setup; assertion "$CL"; echo "500 1 5.0 $CC" > "$FAKE_DIR/procs"; { claude_event user "$RECENT_CLAUDE_EVENT" null; claude_event assistant "$RECENT_CLAUDE_EVENT" '"end_turn"'; claude_event system "$RECENT_CLAUDE_EVENT" null; } > "$T/home/.claude/projects/s.jsonl"; run; check "completed Claude turn with later bookkeeping is ignored" off idle
@@ -106,6 +113,9 @@ CX=/x/node_modules/@openai/codex-darwin-arm64/bin/codex
 setup; printf '700 1 0.0 %s %s exec --sandbox read-only fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex exec without an assertion" on "working:Codex"
 setup; printf '700 1 0.0 %s %s e fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex e (exec alias)" on "working:Codex"
 setup; printf '700 1 0.0 %s %s app-server --listen stdio\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex app-server is not work" off idle
+setup; printf '700 1 0.0 %s %s -c model="o4" --model gpt-5 --oss exec fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex exec after global options" on "working:Codex"
+setup; printf '700 1 0.0 %s %s -- exec\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex -- exec is a prompt, not exec" off idle
+setup; printf '700 1 0.0 %s %s -c features.code_mode_host=true app-server --listen stdio\n701 1 0.0 %s %s -c forced_login_method="chatgpt" exec-server --concurrent-requests 32\n' "$CX" "$CX" "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "ChatGPT app-server and exec-server with options are not work" off idle
 setup; printf '701 1 0.0 /usr/bin/rg rg codex exec\n702 1 0.0 /bin/zsh /bin/zsh -c echo codex exec\n' > "$FAKE_DIR/procs"; run; check "a command line mentioning codex exec is not Codex" off idle
 setup; printf '700 1 0.0 %s %s exec fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; config agent_codex=0; run; check "codex exec with Codex disabled" off idle
 
@@ -197,6 +207,15 @@ setup; owned; mode pause; echo Yes > "$FAKE_DIR/lid"; echo disablesleep > "$FAKE
   expect "failed restore: no sleepnow" '[ "$(ev slept)" = 0 ]'
   expect "failed restore logged once" '[ "$(grep -c ERROR "$T/log")" = 1 ]'
   check "failed restore is an error" error "pmset:failed" 1
+setup; owned; mode pause; echo "disablesleep read" > "$FAKE_DIR/fail"; run
+  expect "unreadable sleep state keeps the owned marker" '[ -f "$S/owned" ]'
+  echo > "$FAKE_DIR/fail"; run; check "owned marker restores sleep once pmset reads again" off paused 0
+setup; assertion "$EL"; echo 1 > "$FAKE_DIR/sleepdisabled"; echo "disablesleep read" > "$FAKE_DIR/fail"; run
+  expect "unreadable state does not claim a foreign SleepDisabled" '[ ! -e "$S/owned" ]'
+  check "unreadable state is an error" error "pmset:failed" 1
+setup; owned; mode pause; echo Yes > "$FAKE_DIR/lid"; echo read > "$FAKE_DIR/fail"; run; echo > "$FAKE_DIR/fail"; run
+  expect "restore finished after an unreadable check sleeps the closed Mac" '[ "$(ev slept)" = 1 ]'
+  check "restore finished after an unreadable check" off paused 0
 
 # Lid closed while awake: screen and Low Power Mode
 setup; assertion "$EL"; echo Yes > "$FAKE_DIR/lid"; run; expect "lid closed: display blanked" '[ "$(ev blanked)" = 1 ]'; check "lid closed: still awake" on "working:Codex"

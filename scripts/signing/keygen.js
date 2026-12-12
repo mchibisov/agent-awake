@@ -12,5 +12,5 @@ const out = process.argv[2];
 if (!out) { console.error('usage: node scripts/signing/keygen.js <private key file>'); process.exit(2); }
 if (fs.existsSync(out)) { console.error(`${out} exists; refusing to overwrite`); process.exit(1); }
 const { privateKey } = crypto.generateKeyPairSync('ed25519');
-fs.writeFileSync(out, privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64') + '\n', { mode: 0o600 });
+fs.writeFileSync(out, privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64') + '\n', { mode: 0o600, flag: 'wx' });
 console.log(rawPublicKey(privateKey));

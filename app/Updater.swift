@@ -244,12 +244,10 @@ enum Updater {
 
     static func undo(_ s: Staged) {
         let dest = destination.path, fm = FileManager.default
-        if fm.fileExists(atPath: s.app.path) {
-            renamex_np(s.app.path, dest, UInt32(RENAME_SWAP))
-        } else {
-            rename(dest, s.app.path + ".new")  // there was no old bundle: just take the new one away
-        }
-        try? fm.removeItem(at: s.work)
+        let undone = fm.fileExists(atPath: s.app.path)
+            ? renamex_np(s.app.path, dest, UInt32(RENAME_SWAP)) == 0
+            : rename(dest, s.app.path + ".new") == 0  // there was no old bundle: just take the new one away
+        if undone { try? fm.removeItem(at: s.work) }  // otherwise the work folder still holds the old bundle
     }
 
     /// After the swap: a detached shell waits for this process to exit, opens the new bundle,
@@ -271,7 +269,11 @@ enum Updater {
           sleep 0.1; i=$((i+1))
         done
         if [ -d "$backup" ]; then
-          mv "$dest" "$work/failed.app" && mv "$backup" "$dest" && "$open" "$dest"
+          if mv "$dest" "$work/failed.app"; then
+            if mv "$backup" "$dest"; then "$open" "$dest"; rm -rf "$work"; exit 1; fi
+            mv "$work/failed.app" "$dest"
+          fi
+          exit 1  # keep $work: it still holds the old bundle
         fi
         rm -rf "$work"
         exit 1
