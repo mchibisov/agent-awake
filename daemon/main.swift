@@ -199,6 +199,10 @@ func splitFirst(_ l: Substring) -> (String, String)? {
 /// Claude Code processes (desktop app, CLI, IDE): the executable is named "claude".
 func isClaude(_ comm: String) -> Bool { comm == "claude" || comm.hasSuffix("/claude") }
 
+/// The desktop app keeps Claude Code in Application Support/Claude/claude-code*/
+/// (claude-code, claude-code-fixed, claude-code-vm, ...), depending on its version.
+func isDesktopClaude(_ executable: String) -> Bool { matches(Substring(executable), "/Claude/claude-code[^/]*/") }
+
 func claudeProcesses() -> [String: String] {
     var processes: [String: String] = [:]
     for line in lines(sh(["ps", "-axo", "pid=,comm="]).out) {
@@ -219,11 +223,11 @@ func claudeTools(_ processes: [String: String]) -> (cli: Bool, sessions: Set<UUI
             parents.insert(String(f[1]))
         }
     }
-    let cli = parents.contains { processes[$0]?.contains("/Claude/claude-code/") == false }
+    let cli = parents.contains { processes[$0].map(isDesktopClaude) == false }
     var sessions: Set<UUID> = []
     for row in rows {
         guard let (pid, command) = splitFirst(row), parents.contains(pid),
-              processes[pid]?.contains("/Claude/claude-code/") == true else { continue }
+              processes[pid].map(isDesktopClaude) == true else { continue }
         let args = fields(Substring(command))
         for (index, arg) in args.enumerated() {
             let option = arg.split(separator: "=", maxSplits: 1)
