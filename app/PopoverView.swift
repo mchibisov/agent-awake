@@ -140,7 +140,7 @@ struct PopoverView: View {
     private func modeCard(_ h: Health) -> some View {
         let mode = store.effectiveMode
         let tag = mode == "auto" ? "auto" : (mode == "pause" ? "pause" : "on")
-        return Card(padded: true) {
+        return Card(padded: true, fill: Theme.popoverCard) {
             Text(L10n.t("pop.mode")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
             Segmented(items: [.init(tag: "auto", title: L10n.t("mode.auto")),
@@ -283,7 +283,7 @@ struct PopoverView: View {
 
     private var nowCard: some View {
         let st = store.status
-        return Card(padded: true) {
+        return Card(padded: true, fill: Theme.popoverCard) {
             Text(L10n.t("pop.now")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
             fact("laptopcomputer", L10n.t("pop.lid"),

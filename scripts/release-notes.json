@@ -1,4 +1,4 @@
 {
-  "ru": "Резервное подключение к раздаче iPhone, точнее определение активности Claude Code, исправления переключателей и меню таймера.",
-  "en": "Optional iPhone hotspot fallback, more accurate Claude Code activity detection, and fixes to settings switches and the timer menu."
+  "ru": "Плашки «Режим» и «Сейчас» в меню теперь пропускают стеклянный фон.",
+  "en": "The Mode and Now cards in the menu now let the glass background show through."
 }
