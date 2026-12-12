@@ -106,6 +106,8 @@ CX=/x/node_modules/@openai/codex-darwin-arm64/bin/codex
 setup; printf '700 1 0.0 %s %s exec --sandbox read-only fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex exec without an assertion" on "working:Codex"
 setup; printf '700 1 0.0 %s %s e fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex e (exec alias)" on "working:Codex"
 setup; printf '700 1 0.0 %s %s app-server --listen stdio\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex app-server is not work" off idle
+setup; printf '700 1 0.0 %s %s -c model="o4" --model gpt-5 --oss exec fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "codex exec after global options" on "working:Codex"
+setup; printf '700 1 0.0 %s %s -c features.code_mode_host=true app-server --listen stdio\n701 1 0.0 %s %s -c forced_login_method="chatgpt" exec-server --concurrent-requests 32\n' "$CX" "$CX" "$CX" "$CX" > "$FAKE_DIR/procs"; run; check "ChatGPT app-server and exec-server with options are not work" off idle
 setup; printf '701 1 0.0 /usr/bin/rg rg codex exec\n702 1 0.0 /bin/zsh /bin/zsh -c echo codex exec\n' > "$FAKE_DIR/procs"; run; check "a command line mentioning codex exec is not Codex" off idle
 setup; printf '700 1 0.0 %s %s exec fix it\n' "$CX" "$CX" > "$FAKE_DIR/procs"; config agent_codex=0; run; check "codex exec with Codex disabled" off idle
 

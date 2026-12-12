@@ -324,10 +324,22 @@ func codexExecRunning() -> Bool {
         guard let (pid, rest) = splitFirst(l), let comm = comms[pid], let (_, args) = splitFirst(Substring(rest)) else { return false }
         // args starts with argv[0], which may contain spaces; skip past it.
         let tail = args.hasPrefix(comm) ? String(args.dropFirst(comm.count)) : String(args.drop(while: { $0 != " " }))
-        let first = tail.split(separator: " ").first.map(String.init) ?? ""
+        // Global options come before the subcommand (the desktop app passes `-c key=value`).
+        var tokens = tail.split(separator: " ")[...]
+        while let token = tokens.first, token.hasPrefix("-") {
+            tokens = tokens.dropFirst(codexValueOptions.contains(String(token)) ? 2 : 1)
+        }
+        let first = tokens.first.map(String.init) ?? ""
         return first == "exec" || first == "e"
     }
 }
+
+/// Codex CLI global options that take a separate value (codex-cli 0.172).
+let codexValueOptions: Set<String> = [
+    "-c", "--config", "--enable", "--disable", "--remote", "--remote-auth-token-env", "-i", "--image",
+    "-m", "--model", "--local-provider", "-p", "--profile", "-s", "--sandbox", "-C", "--cd",
+    "--add-dir", "-a", "--ask-for-approval",
+]
 
 /// Comma-separated list of agents that are working right now.
 func detectAgents(_ c: Config, home: String?) -> String {
