@@ -1,4 +1,4 @@
 {
-  "ru": "Mac снова засыпает, когда Claude не работает: исправлено ложное «Claude работает» после обновления Claude Desktop.",
-  "en": "Your Mac sleeps again when Claude is idle: fixed a false \"Claude working\" after a Claude Desktop update."
+  "ru": "Точнее определение работы агентов: прерванный ход Claude и команды вроде /compact больше не держат Mac без сна, codex exec с параметрами распознаётся. Надёжнее восстановление сна, обновление и установка.",
+  "en": "More accurate agent detection: an interrupted Claude turn and commands like /compact no longer keep the Mac awake, and codex exec with options is recognized. Sturdier sleep restore, updates, and installs."
 }
