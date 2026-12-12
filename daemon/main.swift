@@ -229,12 +229,15 @@ func claudeTools(_ processes: [String: String]) -> (cli: Bool, sessions: Set<UUI
         guard let (pid, command) = splitFirst(row), parents.contains(pid),
               processes[pid].map(isDesktopClaude) == true else { continue }
         let args = fields(Substring(command))
+        var ids: [Substring: UUID] = [:]
         for (index, arg) in args.enumerated() {
             let option = arg.split(separator: "=", maxSplits: 1)
-            guard option.first == "--resume" || option.first == "--session-id" else { continue }
+            guard let name = option.first, name == "--resume" || name == "--session-id" else { continue }
             let value = option.count == 2 ? option[1] : args.dropFirst(index + 1).first
-            if let value, let id = UUID(uuidString: String(value)) { sessions.insert(id) }
+            if let value, let id = UUID(uuidString: String(value)) { ids[name] = id }
         }
+        // A fork resumes one session into a new --session-id; the source transcript is not this turn.
+        if let id = ids["--session-id"] ?? ids["--resume"] { sessions.insert(id) }
     }
     return (cli, sessions)
 }
