@@ -53,8 +53,13 @@ if pgrep -xq AgentAwake; then
   osascript -e 'quit app id "io.github.mchibisov.agent-awake"' >/dev/null 2>&1 || pkill -x AgentAwake || true
   sleep 1
 fi
+# Copy next to the destination first: a failed copy leaves the installed app in place.
+NEW="$DEST/.$APP.installing"
+trap 'rm -rf -- "$TMP" "$NEW"' EXIT
+rm -rf -- "$NEW"
+ditto "$TMP/x/$APP" "$NEW"
 if [ -d "$DEST/$APP" ]; then mv "$DEST/$APP" "$TMP/old.app"; fi
-ditto "$TMP/x/$APP" "$DEST/$APP"
+mv "$NEW" "$DEST/$APP" || { [ ! -d "$TMP/old.app" ] || mv "$TMP/old.app" "$DEST/$APP"; fail "не удалось заменить $APP."; }
 
 say "Готово. Открываю Agent Awake."
 [ -n "${AGENT_AWAKE_NO_OPEN:-}" ] || open "$DEST/$APP"

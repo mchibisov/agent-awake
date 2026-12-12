@@ -23,8 +23,11 @@ rm -rf /Applications/AgentNoSleep.app "$HOME/Library/Application Support/AgentNo
 defaults delete ru.agentnosleep.app >/dev/null 2>&1 || true
 # Replace the app only after the new build exists.
 pkill -x AgentAwake 2>/dev/null || true
+NEW=/Applications/.AgentAwake.app.installing
+rm -rf "$NEW"
+ditto "$ROOT/build/AgentAwake.app" "$NEW"
 rm -rf /Applications/AgentAwake.app
-ditto "$ROOT/build/AgentAwake.app" /Applications/AgentAwake.app
+mv "$NEW" /Applications/AgentAwake.app
 # Keep installed OpenCode and Kilo plugins current; new installs go through the app (Agents tab).
 P="$HOME/.config/opencode/plugins/agent-awake"
 [ -d "$P" ] && cp -R "$ROOT/integrations/opencode/agent-awake/." "$P/"
